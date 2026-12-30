@@ -13,3 +13,12 @@ mkarchiso_wrapper
 
 # Pacman cache
 /var/cache/pacman/pkg/*
+
+# Build-time KPMCore 26.08 compatibility library (scripts/build-kpmcore-compat.sh)
+airootfs/usr/lib/libkpmcore.so.13
+airootfs/usr/lib/libkpmcore.so.26.08.0
+airootfs/usr/lib/qt6/plugins/kpmcore/
+airootfs/usr/lib/libexec/kpmcore_externalcommand
+airootfs/usr/share/polkit-1/actions/org.kde.kpmcore.externalcommand.policy
+airootfs/usr/share/dbus-1/system-services/org.kde.kpmcore.helperinterface.service
+airootfs/usr/share/dbus-1/system.d/org.kde.kpmcore.helperinterface.conf

@@ -74,14 +74,14 @@ rsync
 # INSTALLER — unattended Calamares.
 # The profile lives in airootfs/etc/calamares; on the installed system
 # acreetionos-server-config removes it so the installer can't re-run.
-# kpmcore is listed explicitly because the `calamares` package links
-# libkpmcore directly and does not declare it as a dependency.
-# NOTE: calamares 3.3.8-1 in the personal repo is linked against
-# libkpmcore.so.13 and the current kpmcore (26.12.0-1) ships .so.14, so this
-# needs calamares rebuilt or kpmcore pinned before the ISO can start it.
+# libkpmcore.so.13 is NOT a repo package: calamares 3.3.8 is linked against
+# KPMCore 26.08's soname, and the repo's kpmcore package is 26.12
+# (libkpmcore.so.14). scripts/build-kpmcore-compat.sh compiles KPMCore
+# 26.08.0 at build time and stages the library into airootfs. Do NOT re-add
+# the kpmcore package — it would drop 26.12 plugins/headers on top of the
+# 26.08 library.
 ################################################################################
 calamares
-kpmcore
 
 # AUDIO — full desktop audio stack
 ################################################################################
