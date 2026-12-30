@@ -1,0 +1,1 @@
+Why: second us-server build died in pacstrap: 'error: failed retrieving file acreetionos-main.db from iso.acreetionos.org:8448 : 404 ... failed to synchronize all databases'. The repo directory serves acreetionOSREPO-main.db; section name in the build pacman.conf was stale (airootfs/etc/pacman.conf already had the right one).
