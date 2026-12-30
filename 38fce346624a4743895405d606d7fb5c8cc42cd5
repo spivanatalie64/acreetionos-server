@@ -1,0 +1,1 @@
+Why: us-server build 4 installed all 993 packages then aborted in customize_airootfs.sh's 'mkinitcpio -p linux' — nbd-client missing for archiso_pxe_nbd hook and r8125 module missing (added to archiso.conf by the custom pacman post-install hook). mkinitcpio exits non-zero with those ERRORs, set -e in customize_airootfs.sh turns that into a dead build. Added nbd and r8125-dkms.
