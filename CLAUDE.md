@@ -69,7 +69,7 @@ Six dedicated users with group-based permissions — use the right user:
 
 ## Build Commands
 
-- **Full build**: `./build.sh` — compiles KPMCore 26.08 (`libkpmcore.so.13`) then builds ISO
+- **Full build**: `./build.sh` — compiles the KPMCore release matching calamares' libkpmcore soname (auto-tracked) then builds ISO
 - **Manual build**: `./mkarchiso.sh` — runs mkarchiso directly
 - **Clean workspace**: `./refresh.sh` — removes work/ and out/
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # AcreetionOS Server ISO build.
 #
-# Compiles the KPMCore 26.08 compatibility library first — see
-# scripts/build-kpmcore-compat.sh for why the ISO needs libkpmcore.so.13
+# Compiles the KPMCore release matching calamares' libkpmcore soname first —
+# see scripts/build-kpmcore-compat.sh for why the ISO needs that library
 # staged into airootfs before mkarchiso packs the profile.
 set -euo pipefail
 
