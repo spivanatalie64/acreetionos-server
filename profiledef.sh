@@ -44,5 +44,9 @@ file_permissions=(
   ["/usr/local/bin/acreetionos-profile"]="0:0:755"
   ["/usr/local/bin/choose-mirror"]="0:0:755"
   ["/usr/local/bin/Installation_guide"]="0:0:755"
-  ["/usr/bin/wifi-connection"]="0:0:755"
+  # NOTE: no ["/usr/bin/wifi-connection"] entry — that file isn't in this
+  # profile's airootfs. mkarchiso hard-errors on a file_permissions entry
+  # whose path doesn't exist ("Failed to set permissions … Outside of valid
+  # path", because realpath of a missing path is empty), so a stale entry
+  # aborts the whole build.
 )
