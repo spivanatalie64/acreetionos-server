@@ -1,0 +1,1 @@
+Why: full build on us server died in mkarchiso at _make_custom_airootfs with 'Failed to set permissions on .../usr/bin/wifi-connection. Outside of valid path'. Entry inherited from the desktop profile; file doesn't exist here. Removed it so the build can run.
