@@ -1,0 +1,3 @@
+Why: hardcoded KPMCORE_VERSION=26.08.0 would rot the moment calamares gets rebuilt against another KPMCore soname or KPMCore puts out a patch release. Auto-tracking reads the wanted soname out of the repo's calamares package (not an installed one — the laptop's installed calamares is an older build with the same version string and a different NEEDED), walks KDE release-service newest-first for the matching SOVERSION, and verifies KDE's .sha256 instead of pinning a hash here.
+
+Verified in an archlinux:latest container from a clean cache: resolves repo calamares -> libkpmcore.so.14 -> KPMCore 26.12.0, builds, stages, second run skips. shellcheck clean.
