@@ -1,0 +1,329 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# AcreetionOS Server — post-unpack server configuration (runs chrooted in the
+# target as the shellprocess@server-config Calamares job).
+#
+# This is the server half of the install, lifted out of the old pacstrap
+# installer's chroot_config.sh. What used to live in the same script but is
+# now owned by stock Calamares job modules — deliberately NOT repeated here,
+# because two writers for the same file is how installs break:
+#   locale / locale-gen        -> localecfg module (localeConf global storage)
+#   timezone symlink           -> we still write /etc/localtime here, hwclock
+#                                 module only touches the RTC
+#   mkinitcpio HOOKS + images  -> initcpiocfg + initcpio + bootfix modules
+#   bootloader install/config  -> grubcfg + bootloader modules
+#
+# Credentials come from /root/.acreetionos-answers.env, generated per install
+# by the launcher (never in the repo) and staged here by acreetionos-preseed.
+# It is deleted at the end so it never survives on the installed server.
+# ==============================================================================
+set -euo pipefail
+
+ANSWERS="/root/.acreetionos-answers.env"
+if [[ ! -f "${ANSWERS}" ]]; then
+    echo "[CONFIG] missing ${ANSWERS} — preseed step did not run" >&2
+    exit 1
+fi
+# shellcheck disable=SC1090
+. "${ANSWERS}"
+
+echo "[CONFIG] Configuring AcreetionOS Server..."
+
+# ── System users from packages ─────────────────────────────────────────
+# Arch packages ship sysusers.d entries (postgres, mysql, docker, libvirt,
+# …) that systemd normally materialises on boot. We're configuring the
+# target offline from the live system, so run sysusers right now — the
+# useradd/chown/su calls below assume those users exist. Old pacstrap flow
+# had them because package scriptlets ran into a fresh target; unpacking
+# the live rootfs means first boot would be the first time they appear.
+systemd-sysusers >/dev/null 2>&1 || true
+
+# ── Keyboard ───────────────────────────────────────────────────────────
+# localecfg owns locale; the keyboard view module is gone in the unattended
+# profile, so console + X11 layouts are written directly (same as it did).
+echo "KEYMAP=us" > /etc/vconsole.conf
+mkdir -p /etc/X11/xorg.conf.d
+cat > /etc/X11/xorg.conf.d/00-keyboard.conf << 'KBDEOF'
+Section "InputClass"
+    Identifier "system-keyboard"
+    MatchIsKeyboard "on"
+    Option "XkbLayout" "us"
+EndSection
+KBDEOF
+
+# ── Hostname ───────────────────────────────────────────────────────────
+echo "acreetion-server" > /etc/hostname
+
+cat > /etc/hosts << 'HOSTSEOF'
+127.0.0.1   localhost
+::1         localhost
+127.0.1.1   acreetion-server.localdomain acreetion-server
+HOSTSEOF
+
+# ── Timezone ───────────────────────────────────────────────────────────
+ln -sf /usr/share/zoneinfo/UTC /etc/localtime
+
+# ── User Model: Specialized Accounts ────────────────────────────────────
+# Instead of sudo-everything, we create purpose-built users with the exact
+# permissions they need via groups. Like AWS IAM — you ARE the role.
+#
+#   admin     → Full system admin (wheel, docker, libvirt)
+#   dbadmin   → Database operations
+#   webadmin  → Web server management
+#   ops       → Monitoring, containers, operations
+#   backup    → Backup & recovery
+#
+# Passwords are the ones the launcher generated into $ANSWERS — all six are
+# random 32-char values, nothing hardcoded.
+
+echo "root:${ROOT_PASSWORD}" | chpasswd
+
+# groupadd -f for the groups the users are assigned to: if a package's
+# sysusers entry didn't create one, useradd would fail on the whole group
+# list and the account would silently not exist.
+groupadd -f docker 2>/dev/null || true
+groupadd -f libvirt 2>/dev/null || true
+
+# Admin — full control
+useradd -m -G wheel,docker,libvirt,systemd-journal -s /bin/bash admin 2>/dev/null || true
+echo "admin:${ADMIN_PASSWORD}" | chpasswd
+
+# DB admin — database operations
+groupadd -f postgres 2>/dev/null || true
+groupadd -f mysql 2>/dev/null || true
+useradd -m -G postgres,mysql -s /bin/bash dbadmin 2>/dev/null || true
+echo "dbadmin:${DBADMIN_PASSWORD}" | chpasswd
+
+# Web admin — web server management
+groupadd -f http 2>/dev/null || true
+useradd -m -G http -s /bin/bash webadmin 2>/dev/null || true
+echo "webadmin:${WEBADMIN_PASSWORD}" | chpasswd
+
+# Ops — operations, containers, monitoring
+useradd -m -G docker,libvirt,systemd-journal -s /bin/bash ops 2>/dev/null || true
+echo "ops:${OPS_PASSWORD}" | chpasswd
+
+# Backup — backup & recovery operator
+useradd -m -G storage -s /bin/bash backup 2>/dev/null || true
+echo "backup:${BACKUP_PASSWORD}" | chpasswd
+
+# Write ALL credentials to disk
+cat > /root/.credentials.txt << CREDEOF
+╔══════════════════════════════════════════════════════════════╗
+║        AcreetionOS Server — Generated Credentials           ║
+║  These were randomly generated during installation.         ║
+║  CHANGE THEM IMMEDIATELY after first login.                 ║
+╚══════════════════════════════════════════════════════════════╝
+
+  User       Groups                              Password
+  ──────────────────────────────────────────────────────
+  root       (superuser)                          ${ROOT_PASSWORD}
+  admin      wheel, docker, libvirt, journal      ${ADMIN_PASSWORD}
+  dbadmin    postgres, mysql                      ${DBADMIN_PASSWORD}
+  webadmin   http                                 ${WEBADMIN_PASSWORD}
+  ops        docker, libvirt, journal             ${OPS_PASSWORD}
+  backup     storage                              ${BACKUP_PASSWORD}
+
+  SSH:  ssh admin@<ip-address>
+        ssh ops@<ip-address>
+
+  Each user has exactly the permissions they need — no more, no less.
+  Like IAM roles. Use the right user for the right job.
+
+  #KeepLinuxFree #AcreetionOSWillAlwaysBeFree
+CREDEOF
+chmod 600 /root/.credentials.txt
+
+# ── Sudoers: Group-Based Permissions ────────────────────────────────────
+# Full admin (wheel) — password required
+{
+    echo "# AcreetionOS Server — Group-based sudo permissions"
+    echo "# Each group has exactly the permissions it needs"
+    echo ""
+    echo "# Full admin — members of wheel can do anything"
+    echo "%wheel ALL=(ALL:ALL) ALL"
+    echo ""
+    echo "# Ops — passwordless docker and system management"
+    echo "%docker ALL=(ALL) NOPASSWD: /usr/bin/docker, /usr/bin/docker-compose, /usr/bin/ctop, /usr/bin/lazydocker"
+    echo "%libvirt ALL=(ALL) NOPASSWD: /usr/bin/virsh, /usr/bin/virt-manager, /usr/bin/qemu-system-*"
+    echo ""
+    echo "# Monitoring — passwordless system inspection"
+    echo "%systemd-journal ALL=(ALL) NOPASSWD: /usr/bin/journalctl"
+    echo ""
+    echo "# Web admin — passwordless service management"
+    echo "%http ALL=(ALL) NOPASSWD: /usr/bin/systemctl * nginx*, /usr/bin/systemctl * apache*, /usr/bin/systemctl * http*, /usr/bin/certbot"
+    echo ""
+    echo "# Backup — passwordless backup tools"
+    echo "%storage ALL=(ALL) NOPASSWD: /usr/bin/restic, /usr/bin/borg, /usr/bin/timeshift, /usr/bin/ddrescue, /usr/bin/fsarchiver"
+    echo ""
+    echo "# Defaults"
+    echo "Defaults !requiretty"
+    echo "Defaults timestamp_timeout=30"
+} > /etc/sudoers.d/99-acreetionos
+chmod 440 /etc/sudoers.d/99-acreetionos
+
+# Remove old wheel-only config if it exists
+rm -f /etc/sudoers.d/99-wheel 2>/dev/null || true
+
+# ── Service Enablement ─────────────────────────────────────────────
+systemctl enable NetworkManager.service >/dev/null 2>&1 || true
+systemctl enable sshd.service >/dev/null 2>&1 || true
+systemctl enable systemd-resolved.service >/dev/null 2>&1 || true
+systemctl enable chronyd.service >/dev/null 2>&1 || true
+systemctl enable docker.service >/dev/null 2>&1 || true
+systemctl enable libvirtd.service >/dev/null 2>&1 || true
+systemctl enable lightdm.service >/dev/null 2>&1 || true
+systemctl set-default graphical.target >/dev/null 2>&1 || true
+
+# Enable first-boot wizard (shows once, asks keep GUI or strip to TTY)
+systemctl enable acreetionos-firstboot.service >/dev/null 2>&1 || true
+
+# ── Network ────────────────────────────────────────────────────────
+mkdir -p /etc/NetworkManager/conf.d
+echo "[main]" > /etc/NetworkManager/conf.d/hostname.conf
+echo "hostname-mode=config" >> /etc/NetworkManager/conf.d/hostname.conf
+ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
+
+# ── Firewall: Default SSH-only ─────────────────────────────────────
+# Ships locked down. Open what you need with acreetionos-wizard-firewall.
+mkdir -p /etc/nftables
+cat > /etc/nftables/acreetionos-server.conf << 'NFTEOF'
+#!/usr/sbin/nft -f
+table inet acreetionos {
+    chain input {
+        type filter hook input priority 0; policy drop;
+        ct state { established, related } accept
+        iif lo accept
+        icmp type { echo-request } accept
+        tcp dport 22 accept
+    }
+    chain forward {
+        type filter hook forward priority 0; policy drop;
+    }
+    chain output {
+        type filter hook output priority 0; policy accept;
+    }
+}
+NFTEOF
+chmod 600 /etc/nftables/acreetionos-server.conf
+nft -f /etc/nftables/acreetionos-server.conf 2>/dev/null || true
+systemctl enable nftables.service >/dev/null 2>&1 || true
+
+# ── SSH Hardening ──────────────────────────────────────────────────
+sed -i 's/^#PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
+sed -i 's/^PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
+sed -i 's/^#PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config
+sed -i 's/^PasswordAuthentication.*/PasswordAuthentication no/' /etc/ssh/sshd_config
+sed -i 's/^#PubkeyAuthentication.*/PubkeyAuthentication yes/' /etc/ssh/sshd_config
+sed -i 's/^#MaxAuthTries.*/MaxAuthTries 3/' /etc/ssh/sshd_config
+grep -q '^AllowUsers ' /etc/ssh/sshd_config || echo "AllowUsers admin ops" >> /etc/ssh/sshd_config
+# Also add port 8463 (alternative) for redundancy — comment out by default
+grep -q '^# Port 8463' /etc/ssh/sshd_config || echo '# Port 8463' >> /etc/ssh/sshd_config
+echo '[SSH] Hardened — root login disabled, password auth disabled.'
+
+# ── Database Initialization ────────────────────────────────────────
+# MariaDB
+if command -v mysql_install_db &>/dev/null && [ ! -d /var/lib/mysql/mysql ]; then
+    mysql_install_db --user=mysql --basedir=/usr --datadir=/var/lib/mysql 2>/dev/null || true
+    systemctl enable mariadb.service >/dev/null 2>&1 || true
+    echo '[MariaDB] Initialized and enabled.'
+fi
+if command -v initdb &>/dev/null && [ ! -f /var/lib/postgres/data/PG_VERSION ]; then
+    mkdir -p /var/lib/postgres/data
+    chown postgres:postgres /var/lib/postgres/data 2>/dev/null || true
+    su - postgres -c "initdb -D /var/lib/postgres/data" 2>/dev/null || true
+    systemctl enable postgresql.service >/dev/null 2>&1 || true
+fi
+
+# ── Prometheus / Grafana Basic Config ──────────────────────────────
+# Start with prometheus pointing at itself + node_exporter
+mkdir -p /etc/prometheus
+cat > /etc/prometheus/prometheus.yml << 'PROMEOF'
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: node
+    static_configs:
+      - targets: ['localhost:9090', 'localhost:9100']
+PROMEOF
+systemctl enable prometheus.service >/dev/null 2>&1 || true
+systemctl enable node_exporter.service >/dev/null 2>&1 || true
+systemctl enable grafana.service >/dev/null 2>&1 || true
+
+# ── Backup Timer Skeleton (disabled, user enables via wizard) ──────
+cat > /etc/systemd/system/acreetionos-daily-backup.service << 'BACEOF'
+[Unit]
+Description=AcreetionOS Server — Daily Backup
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/acreetionos-wizard-backup --run
+Nice=19
+IOSchedulingClass=idle
+BACEOF
+cat > /etc/systemd/system/acreetionos-daily-backup.timer << 'BACTIMER'
+[Unit]
+Description=AcreetionOS Server — Daily Backup Timer
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=6h
+
+[Install]
+WantedBy=timers.target
+BACTIMER
+
+# ── SSL Auto-Renewal Timer ─────────────────────────────────────────
+cat > /etc/systemd/system/acreetionos-certbot-renew.service << 'CERTEOF'
+[Unit]
+Description=AcreetionOS Server — Certbot auto-renew
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/certbot renew --quiet --agree-tos
+ExecStartPost=/usr/bin/systemctl reload nginx.service 2>/dev/null || true
+ExecStartPost=/usr/bin/systemctl reload apache.service 2>/dev/null || true
+CERTEOF
+cat > /etc/systemd/system/acreetionos-certbot-renew.timer << 'CERTTIMER'
+[Unit]
+Description=Weekly Certbot renewal
+
+[Timer]
+OnCalendar=weekly
+Persistent=true
+RandomizedDelaySec=12h
+
+[Install]
+WantedBy=timers.target
+CERTTIMER
+systemctl daemon-reload
+systemctl enable acreetionos-certbot-renew.timer >/dev/null 2>&1 || true
+
+# ── Remove live-boot artefacts ─────────────────────────────────────
+# unpackfs copies the WHOLE live rootfs, so everything that only made sense
+# for the ISO came along: the installer unit itself, the tty1 root autologin
+# drop-in, the archiso sshd drop-in that allows root password login, the
+# installer's Calamares profile. Left alone the installed server would
+# autologin root on tty1 and re-run the installer on first boot.
+systemctl disable acreetionos-server-installer.service >/dev/null 2>&1 || true
+rm -f /etc/systemd/system/multi-user.target.wants/acreetionos-server-installer.service
+rm -f /etc/systemd/system/acreetionos-server-installer.service
+rm -rf /etc/systemd/system/getty@tty1.service.d
+for unit in pacman-init.service choose-mirror.service reflector.service; do
+    systemctl disable "${unit}" >/dev/null 2>&1 || true
+done
+rm -f /etc/ssh/sshd_config.d/10-archiso.conf
+rm -rf /etc/calamares
+rm -f /etc/pacman.d/hooks/uncomment-mirrors.hook
+rm -f /etc/pacman.d/hooks/zzzz99-remove-custom-hooks-from-airootfs.hook
+
+# Create server post-install marker (the installer service's
+# ConditionPathExists=!/etc/acreetionos-server-installed also uses it)
+touch /etc/acreetionos-server-installed
+
+# The generated credential file has done its job.
+rm -f "${ANSWERS}"
+
+echo "[CONFIG] Configuration complete."

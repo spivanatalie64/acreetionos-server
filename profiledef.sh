@@ -22,6 +22,7 @@ file_permissions=(
   ["/root/.automated_script.sh"]="0:0:755"
   ["/root/.gnupg"]="0:0:700"
   ["/usr/local/bin/acreetionos-server-installer"]="0:0:755"
+  ["/usr/local/bin/acreetionos-server-config"]="0:0:755"
   ["/usr/local/bin/acreetionos-server-display"]="0:0:755"
   ["/usr/local/bin/acreetionos-firstboot"]="0:0:755"
   ["/usr/local/bin/acreetionos-strip-gui"]="0:0:755"

@@ -13,6 +13,29 @@ but with a choice.
 The ISO boots, auto-partitions the first available disk, installs everything,
 and reboots. Zero interaction required.
 
+The install itself is **Calamares running an unattended profile** — not a
+separate pacstrap installer. `acreetionos-server-installer` is only a launcher:
+it generates the credentials, starts `calamares -d`, and decides success from
+the `shellprocess@done` marker (`/run/acreetionos-auto/success`) because
+Calamares exits 0 even when a job fails.
+
+- Profile: `airootfs/etc/calamares/` (no `show:` pages — job modules only).
+- `acreetionos-storage` (local Python job) does the partitioning and fills the
+  global storage keys the stock `mount`/`fstab`/`bootloader`/`grubcfg`/
+  `initcpiocfg` modules read — that's the piece the removed partition page
+  used to do.
+- `acreetionos-preseed` sets username/locale global storage and stages the
+  generated credentials for the chroot step.
+- `acreetionos-server-config` (runs chrooted as `shellprocess@server-config`)
+  is the port of the old `chroot_config.sh`: IAM users, sudoers, credentials,
+  firewall, ssh hardening, services, DB init, timers, and the removal of
+  live-boot artefacts (installer unit, tty1 root autologin, archiso sshd
+  drop-in, Calamares profile). Locale/keyboard/timezone/grub/mkinitcpio are
+  left to the stock Calamares modules.
+- Disk selection: first eligible disk (skips the ISO's device, loop/ram/sr,
+  disks < 8 GiB); override with `acreetionos.disk=/dev/sdX` on the kernel
+  cmdline.
+
 ### First-Boot Wizard
 On first boot after installation, a wizard (`acreetionos-firstboot`) runs and asks:
 - **Keep GUI**: Full Cinnamon desktop + server tools
@@ -53,7 +76,9 @@ Six dedicated users with group-based permissions — use the right user:
 ## Architecture
 
 ### Live ISO Components (airootfs/)
-- `usr/local/bin/acreetionos-server-installer` — auto-install script
+- `usr/local/bin/acreetionos-server-installer` — unattended Calamares launcher
+- `usr/local/bin/acreetionos-server-config` — chroot config step (server config)
+- `etc/calamares/` — unattended Calamares profile (settings, modules, branding)
 - `usr/local/bin/acreetionos-server-display` — tty1 status display
 - `etc/systemd/system/acreetionos-server-installer.service` — triggers installer
 - `etc/systemd/system/getty@tty1.service.d/autologin.conf` — root autologin
@@ -67,7 +92,8 @@ Six dedicated users with group-based permissions — use the right user:
 - `etc/xdg/autostart/acreetionos-firstboot.desktop` — GUI autostart entry
 
 ### Package Profile
-- **Desktop**: Full Cinnamon with all applets, themes, icons, fonts
+- **Desktop**: Light Cinnamon — core session/applets + nemo + mate-terminal
+  + lightdm; no xed/webapp-manager/gnome-system-monitor/fastfetch/pamac-gtk3
 - **Display**: Xorg + Mesa + Vulkan + AMD/Intel/Nvidia drivers
 - **Audio**: PipeWire + PulseAudio + ALSA
 - **Services**: NetworkManager, OpenSSH, Docker, libvirt, chrony
