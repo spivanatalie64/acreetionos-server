@@ -15,6 +15,10 @@ linux-firmware
 mkinitcpio
 mkinitcpio-archiso
 mkinitcpio-nfs-utils
+# archiso's default HOOKS include archiso_pxe_nbd, which needs the
+# nbd-client binary at mkinitcpio time — without it the customize_airootfs
+# initramfs build exits non-zero and aborts the whole ISO build.
+nbd
 mkinitcpio-busybox
 mkinitcpio-systemd-tool
 mkinitcpio-openswap
@@ -173,6 +177,12 @@ fakeroot
 ################################################################################
 # HARDWARE SUPPORT
 ################################################################################
+# The custom pacman package's post-install hook adds 'r8125' to MODULES in
+# /etc/mkinitcpio.conf.d/archiso.conf for the RTL8125 NIC driver. Without
+# the module present mkinitcpio errors "module not found: r8125" and the
+# ISO build stops. r8125-dkms builds it against linux-headers (already in
+# this list) during the build.
+r8125-dkms
 usbutils
 nvme-cli
 smartmontools
