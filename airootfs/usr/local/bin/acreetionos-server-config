@@ -247,6 +247,10 @@ scrape_configs:
       - targets: ['localhost:9090', 'localhost:9100']
 PROMEOF
 systemctl enable prometheus.service >/dev/null 2>&1 || true
+# Arch's package is prometheus-node-exporter and its unit is
+# prometheus-node-exporter.service; plain node_exporter.service doesn't
+# exist there. Enable whichever one the installed package provides.
+systemctl enable prometheus-node-exporter.service >/dev/null 2>&1 || true
 systemctl enable node_exporter.service >/dev/null 2>&1 || true
 systemctl enable grafana.service >/dev/null 2>&1 || true
 
