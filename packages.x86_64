@@ -128,14 +128,18 @@ accountsservice
 # -screensaver / -session / -settings-daemon / -translations / cjs / muffin /
 # nemo / network-manager-applet / papirus-icon-theme deps itself — listing
 # them again was duplicate weight nobody read, so they're gone from here.
-# What also dropped out on purpose: gnome-terminal (mate-terminal replaces
-# it), xed, gnome-system-monitor, webapp-manager, fastfetch, pamac-gtk3,
-# mate-icon-theme-faenza. A server's desktop is for administrating the box,
-# not a second workstation.
+# What also dropped out on purpose: xed, gnome-system-monitor,
+# webapp-manager, fastfetch, pamac-gtk3, mate-icon-theme-faenza. A server's
+# desktop is for administrating the box, not a second workstation.
+# gnome-terminal is the terminal: the live installer screen shows the
+# install log in one (WM + gnome-terminal, see acreetionos-server-display).
 cinnamon
-mate-terminal
+gnome-terminal
 gnome-keyring
 gnome-themes-extra
+# Minimal WM for the live installer screen (openbox session + gnome-terminal
+# tailing the installer journal on tty1 while the unattended install runs).
+openbox
 
 ################################################################################
 # DESKTOP INTEGRATION

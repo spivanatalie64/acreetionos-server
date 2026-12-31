@@ -1,6 +1,27 @@
 #!/usr/bin/env bash
-# Shows the installer status on tty1 during auto-installation
+# Shows the installer status on tty1 during auto-installation.
+#
+# Two modes, same script:
+#   - on the plain tty1 console (DISPLAY unset): starts a minimal X session
+#     (openbox + gnome-terminal, see /root/.xinitrc) and the terminal runs
+#     this script again — so the install can be watched in a window
+#   - inside that terminal (DISPLAY set): prints the banner and follows the
+#     installer service journal (text mode)
+# If X can't start (serial console, no GPU driver) it falls through to the
+# text mode on tty1 — the install itself never depends on the screen.
 set -euo pipefail
+
+if [[ -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" ]] \
+    && command -v startx >/dev/null 2>&1 && [[ -f /root/.xinitrc ]]; then
+    # -keeptty keeps the VT1 console attached; when the session ends we're
+    # back here and drop to the text view below.
+    if startx -- :0 vt1 >/root/.acreetionos-startx.log 2>&1; then
+        exit 0
+    fi
+    clear
+    echo "Graphical installer screen failed to start (see /root/.acreetionos-startx.log) — text view follows."
+    sleep 2
+fi
 
 clear
 echo ""

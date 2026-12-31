@@ -86,7 +86,11 @@ Six dedicated users with group-based permissions — use the right user:
 - `usr/local/bin/acreetionos-server-installer` — unattended Calamares launcher
 - `usr/local/bin/acreetionos-server-config` — chroot config step (server config)
 - `etc/calamares/` — unattended Calamares profile (settings, modules, branding)
-- `usr/local/bin/acreetionos-server-display` — tty1 status display
+- `usr/local/bin/acreetionos-server-display` — tty1 status display: starts a
+  minimal X session (openbox via `/root/.xinitrc` +
+  `acreetionos-server-installer-session`) with a gnome-terminal tailing the
+  installer journal, so the install can be watched; falls back to the text
+  banner + journal tail on tty1 if X can't start
 - `etc/systemd/system/acreetionos-server-installer.service` — triggers installer
 - `etc/systemd/system/getty@tty1.service.d/autologin.conf` — root autologin
 
@@ -99,7 +103,7 @@ Six dedicated users with group-based permissions — use the right user:
 - `etc/xdg/autostart/acreetionos-firstboot.desktop` — GUI autostart entry
 
 ### Package Profile
-- **Desktop**: Light Cinnamon — core session/applets + nemo + mate-terminal
+- **Desktop**: Light Cinnamon — core session/applets + nemo + gnome-terminal
   + lightdm; no xed/webapp-manager/gnome-system-monitor/fastfetch/pamac-gtk3
 - **Display**: Xorg + Mesa + Vulkan + AMD/Intel/Nvidia drivers
 - **Audio**: PipeWire + PulseAudio + ALSA
