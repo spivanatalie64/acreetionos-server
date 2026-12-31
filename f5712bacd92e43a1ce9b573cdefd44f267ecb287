@@ -1,0 +1,1 @@
+Why: installed the ISO in a VM, booted it, hit the login prompt with no password — the only copy was /root/.credentials.txt inside the system you can't log into. Print the generated table at install end (live, before reboot) and show it on tty1 first boot via the existing firstboot service.
