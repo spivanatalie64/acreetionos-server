@@ -1,12 +1,31 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# AcreetionOS Server — First Boot Wizard
-# Runs once after installation. Asks user if they want to keep the GUI or
-# strip to TTY. Supports GUI (zenity) and TTY (whiptail) modes.
+# AcreetionOS Server — First Boot Onboarding (initial setup)
+#
+# Runs ONCE on the installed system, on tty1, BEFORE lightdm
+# (acreetionos-firstboot.service has TTYPath=/dev/tty1 and
+# Before=lightdm.service). That is the first-boot autologin: the console is
+# already root with no login prompt, so first boot is a Fedora-style initial
+# setup instead of a login screen nobody has a password for yet:
+#
+#   1. show the generated credentials (/root/.credentials.txt — the
+#      chicken-and-egg: you can't read that file before you can log in)
+#   2. set real passwords for root, admin and the service accounts, or
+#      explicitly keep the generated ones
+#   3. hostname
+#   4. timezone
+#   5. keep the light Cinnamon GUI or strip to TTY-only (the original
+#      first-boot question)
+#
+# Then the marker is written and the service disables itself: from the next
+# boot on, everything asks for a normal login. The GUI autostart path
+# (zenity) still exists for when the desktop starts before the TTY wizard.
 # ==============================================================================
 set -euo pipefail
 
 MARKER="/etc/acreetionos-firstboot-done"
+CREDS="/root/.credentials.txt"
+SHOWN="/etc/acreetionos-credentials-shown"
 MODE="${1:-auto}"  # auto, gui, tty
 
 # Only run once
@@ -18,35 +37,37 @@ fi
 if [[ "${MODE}" == "auto" ]]; then
     if [[ -n "${DISPLAY:-}" ]] && command -v zenity &>/dev/null; then
         MODE="gui"
-    elif command -v whiptail &>/dev/null; then
-        MODE="tty"
     else
         MODE="tty"
     fi
 fi
 
+# --- TTY helpers (whiptail) ---------------------------------------------------
+# Everything reads/writes /dev/tty directly: the service's stdin/stdout is the
+# journal, not the console.
+tui() {
+    whiptail "$@" </dev/tty >/dev/tty 2>&1
+}
+
+msgbox() {  # title text [height width]
+    tui --title "$1" --msgbox "$2" "${3:-20}" "${4:-74}" || true
+}
+
+# --- GUI-mode dialog (desktop autostart, after a normal login) -----------------
 show_gui_dialog() {
     zenity --question --title="AcreetionOS Server — First Boot" \
-        --text="Welcome to AcreetionOS Server!\n\nThis system comes with a full Cinnamon desktop experience\npre-installed alongside all server tooling.\n\nDo you want to KEEP the desktop GUI?\n\n  → Yes:  Continue with the full desktop experience\n  → No:   Strip the GUI and switch to TTY-only mode\n          (saves ~500MB, frees RAM, tighter security)\n\nYou can change your mind later:\n  strip:  sudo acreetionos-strip-gui\n  add:    sudo acreetionos-install-gui" \
+        --text="Welcome to AcreetionOS Server!\n\nThis system comes with a Cinnamon desktop\npre-installed alongside all server tooling.\n\nDo you want to KEEP the desktop GUI?\n\n  → Yes:  Continue with the desktop experience\n  → No:   Strip the GUI and switch to TTY-only mode\n          (saves ~500MB, frees RAM, tighter security)\n\nYou can change your mind later:\n  strip:  sudo acreetionos-strip-gui\n  add:    sudo acreetionos-install-gui" \
         --width=600 --height=350 \
         --ok-label="Keep GUI" --cancel-label="Strip to TTY" \
         --icon-name=computer 2>/dev/null
 }
 
-# Show the generated credentials once, on the console, BEFORE the login prompt
-# shows up. The installer prints them at the end of the install too, but the
-# machine reboots — the only copy on the installed system is
-# /root/.credentials.txt, and you can't read that before you log in. The
-# chicken-and-egg is real: booted a freshly installed VM and had nothing to
-# type at the login prompt. So the first boot shows the file on tty1 first.
+# --- 1. generated credentials -------------------------------------------------
 show_credentials() {
-    local CREDS="/root/.credentials.txt"
-    local SHOWN="/etc/acreetionos-credentials-shown"
     [[ -f "${CREDS}" ]] || return 0
-    [[ -f "${SHOWN}" ]] && return 0
     if command -v whiptail &>/dev/null; then
-        whiptail --title "AcreetionOS Server — Generated Credentials" \
-            --textbox "${CREDS}" 26 78 </dev/tty >/dev/tty 2>&1 || true
+        tui --title "AcreetionOS Server — Generated Credentials" \
+            --textbox "${CREDS}" 26 78 || true
     else
         cat "${CREDS}" > /dev/tty 2>/dev/null || true
         read -r -p "Press Enter to continue..." _ < /dev/tty || true
@@ -54,41 +75,180 @@ show_credentials() {
     touch "${SHOWN}" 2>/dev/null || true
 }
 
-show_tty_dialog() {
-    whiptail --title "AcreetionOS Server — First Boot" \
-        --yesno "Welcome to AcreetionOS Server!
+# --- password editing ---------------------------------------------------------
+# Rewrite the password column of the user's row in /root/.credentials.txt so
+# the file stays the single source of truth after onboarding changes it.
+update_credentials_file() {
+    local user="$1" pw="$2" f="${CREDS}" line
+    local -a out=()
+    [[ -f "${f}" ]] || return 0
+    while IFS= read -r line; do
+        # Rows look like:   <user>   <groups...>   <password>
+        # Only touch the last whitespace-delimited field of that user's row.
+        if [[ "${line}" =~ ^([[:space:]]+${user}[[:space:]]+.*[[:space:]])[^[:space:]]+$ ]]; then
+            line="${BASH_REMATCH[1]}${pw}"
+        fi
+        out+=("${line}")
+    done < "${f}"
+    printf '%s\n' "${out[@]}" > "${f}"
+    chmod 600 "${f}"
+}
 
-This system comes with a full Cinnamon desktop
-experience pre-installed alongside all server tooling.
+set_password_for() {
+    local user="$1" label="${2:-$1}" p1 p2
+    while true; do
+        p1="$(tui --title "Onboarding — ${label}" --passwordbox "New password for ${user} (no spaces):" 10 60)" || return 0
+        if [[ -z "${p1}" ]]; then
+            msgbox "Onboarding — ${label}" "Empty password — nothing changed." 12 60
+            continue
+        fi
+        if [[ "${p1}" =~ [[:space:]] ]]; then
+            msgbox "Onboarding — ${label}" "Passwords can't contain whitespace here — try again." 12 60
+            continue
+        fi
+        p2="$(tui --title "Onboarding — ${label}" --passwordbox "Repeat password for ${user}:" 10 60)" || return 0
+        if [[ "${p1}" != "${p2}" ]]; then
+            msgbox "Onboarding — ${label}" "Passwords do not match — try again." 12 60
+            continue
+        fi
+        printf '%s:%s\n' "${user}" "${p1}" | chpasswd
+        update_credentials_file "${user}" "${p1}"
+        msgbox "Onboarding — ${label}" "Password set for ${user}." 12 60
+        return 0
+    done
+}
+
+PASSWORDS_CHANGED=false
+password_menu() {
+    local choice
+    while true; do
+        choice="$(tui --title "Onboarding — Passwords" --menu \
+            "Set real passwords, or keep the random ones generated at install time." \
+            22 74 8 \
+            "root"     "Set root password" \
+            "admin"    "Set admin password (primary login)" \
+            "services" "Set dbadmin / webadmin / ops / backup passwords" \
+            "done"     "Continue" \
+            )" || choice="done"
+        case "${choice}" in
+            root)     set_password_for root "root";     PASSWORDS_CHANGED=true ;;
+            admin)    set_password_for admin "admin";   PASSWORDS_CHANGED=true ;;
+            services)
+                local u
+                for u in dbadmin webadmin ops backup; do
+                    set_password_for "${u}" "${u}"
+                done
+                PASSWORDS_CHANGED=true ;;
+            *)
+                if [[ "${PASSWORDS_CHANGED}" == "true" ]]; then
+                    break
+                fi
+                # Fedora requires you to set a password before it lets you
+                # through. Here: say yes to keep the generated ones, or go
+                # back to the menu. Default is No.
+                if tui --title "Onboarding — Passwords" --defaultno --yesno \
+                    "You haven't changed any passwords.\n\nKeep the generated passwords shown earlier? (they are saved in /root/.credentials.txt on this system)" \
+                    14 70; then
+                    break
+                fi ;;
+        esac
+    done
+}
+
+# --- 2. hostname ----------------------------------------------------------------
+set_hostname() {
+    local cur host=""
+    cur="$(hostname 2>/dev/null || echo acreetion-server)"
+    while true; do
+        host="$(tui --title "Onboarding — Hostname" --inputbox \
+            "Hostname for this server (no spaces):" 12 60 "${cur}")" || return 0
+        [[ -z "${host}" ]] || [[ "${host}" =~ [[:space:]] ]] && continue
+        if command -v hostnamectl &>/dev/null; then
+            hostnamectl set-hostname "${host}" || true
+        else
+            echo "${host}" > /etc/hostname
+        fi
+        # keep /etc/hosts' loopback alias in sync with the new name
+        sed -i -E "s|^127\.0\.1\.1.*|127.0.1.1\t${host}.localdomain ${host}|" /etc/hosts 2>/dev/null || true
+        return 0
+    done
+}
+
+# --- 3. timezone ----------------------------------------------------------------
+set_timezone() {
+    local cur tz=""
+    cur="$(timedatectl show -p Timezone --value 2>/dev/null || echo UTC)"
+    while true; do
+        tz="$(tui --title "Onboarding — Timezone" --inputbox \
+            "Timezone (e.g. UTC, America/Chicago):" 12 60 "${cur}")" || return 0
+        [[ -z "${tz}" ]] && continue
+        if grep -Fxq "${tz}" <<<"$(timedatectl list-timezones 2>/dev/null)"; then
+            timedatectl set-timezone "${tz}" || true
+            return 0
+        fi
+        msgbox "Onboarding — Timezone" "'${tz}' is not a known timezone — try again." 12 60
+    done
+}
+
+# --- 4. keep GUI / strip to TTY ---------------------------------------------------
+show_tty_dialog() {
+    tui --title "AcreetionOS Server — First Boot" \
+        --yesno "This system has a light Cinnamon desktop installed alongside
+all the server tooling.
 
 Do you want to KEEP the desktop GUI?
 
-  → Yes:  Continue with the full desktop experience
+  → Yes:  Continue with the desktop experience
   → No:   Strip the GUI and switch to TTY-only mode
           (saves ~500MB, frees RAM, tighter security)
 
 You can change your mind later:
   strip:  sudo acreetionos-strip-gui
   add:    sudo acreetionos-install-gui" \
-        20 72 </dev/tty >/dev/tty 2>&1
+        20 72
 }
 
-# Show the dialog
-KEEP_GUI=false
+# ==============================================================================
+# Main
+# ==============================================================================
 if [[ "${MODE}" == "gui" ]]; then
+    # Desktop autostart path — the TTY onboarding didn't run for some reason.
     if show_gui_dialog; then
         KEEP_GUI=true
+    else
+        KEEP_GUI=false
     fi
 else
-    # TTY mode — run on the actual terminal
-    # Save/restore terminal state
+    # TTY onboarding — run on the console before the display manager starts.
     exec < /dev/tty1 2>/dev/null || exec < /dev/console 2>/dev/null || true
-    # Credentials first — this is the one moment a console user gets to see
-    # them without already being logged in.
+
+    msgbox "Welcome to AcreetionOS Server" \
+        "First boot setup.
+
+This console is running as root with no password yet, so you can get
+in before any login screen exists.
+
+You'll see the generated credentials, set your own passwords, and pick
+hostname and timezone. After this, every boot will ask for a normal
+login." 22 74
+
     show_credentials
+    password_menu
+    set_hostname
+    set_timezone
+
+    KEEP_GUI=false
     if show_tty_dialog; then
         KEEP_GUI=true
     fi
+
+    msgbox "Setup complete" \
+        "AcreetionOS Server is ready.
+
+Log in as admin (or root) with the password you just set.
+Credentials are also saved in /root/.credentials.txt.
+
+This setup won't run again." 16 70
 fi
 
 if [[ "${KEEP_GUI}" == "true" ]]; then

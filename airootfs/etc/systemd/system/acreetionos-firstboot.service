@@ -15,7 +15,9 @@ StandardError=tty
 TTYPath=/dev/tty1
 TTYReset=yes
 TTYVHangup=yes
-TimeoutStartSec=120
+# Onboarding waits for a human (passwords, hostname, timezone, GUI choice) —
+# the old 120s timeout would kill the wizard while it's being read.
+TimeoutStartSec=1800
 RemainAfterExit=no
 
 [Install]
