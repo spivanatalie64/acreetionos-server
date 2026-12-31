@@ -33,6 +33,27 @@ show_gui_dialog() {
         --icon-name=computer 2>/dev/null
 }
 
+# Show the generated credentials once, on the console, BEFORE the login prompt
+# shows up. The installer prints them at the end of the install too, but the
+# machine reboots — the only copy on the installed system is
+# /root/.credentials.txt, and you can't read that before you log in. The
+# chicken-and-egg is real: booted a freshly installed VM and had nothing to
+# type at the login prompt. So the first boot shows the file on tty1 first.
+show_credentials() {
+    local CREDS="/root/.credentials.txt"
+    local SHOWN="/etc/acreetionos-credentials-shown"
+    [[ -f "${CREDS}" ]] || return 0
+    [[ -f "${SHOWN}" ]] && return 0
+    if command -v whiptail &>/dev/null; then
+        whiptail --title "AcreetionOS Server — Generated Credentials" \
+            --textbox "${CREDS}" 26 78 </dev/tty >/dev/tty 2>&1 || true
+    else
+        cat "${CREDS}" > /dev/tty 2>/dev/null || true
+        read -r -p "Press Enter to continue..." _ < /dev/tty || true
+    fi
+    touch "${SHOWN}" 2>/dev/null || true
+}
+
 show_tty_dialog() {
     whiptail --title "AcreetionOS Server — First Boot" \
         --yesno "Welcome to AcreetionOS Server!
@@ -49,7 +70,7 @@ Do you want to KEEP the desktop GUI?
 You can change your mind later:
   strip:  sudo acreetionos-strip-gui
   add:    sudo acreetionos-install-gui" \
-        20 72 2>&1 >/dev/tty
+        20 72 </dev/tty >/dev/tty 2>&1
 }
 
 # Show the dialog
@@ -62,6 +83,9 @@ else
     # TTY mode — run on the actual terminal
     # Save/restore terminal state
     exec < /dev/tty1 2>/dev/null || exec < /dev/console 2>/dev/null || true
+    # Credentials first — this is the one moment a console user gets to see
+    # them without already being logged in.
+    show_credentials
     if show_tty_dialog; then
         KEEP_GUI=true
     fi

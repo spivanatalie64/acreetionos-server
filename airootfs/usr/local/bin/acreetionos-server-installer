@@ -136,7 +136,7 @@ echo -e "${GREEN}║  │                                                  │  
 echo -e "${GREEN}║  │  SSH:  ssh admin@<ip-address>                    │        ║${NC}"
 echo -e "${GREEN}║  │  SSH:  ssh ops@<ip-address>                      │        ║${NC}"
 echo -e "${GREEN}║  │                                                  │        ║${NC}"
-echo -e "${GREEN}║  │  ⚠  Passwords for ALL users are in               │        ║${NC}"
+echo -e "${GREEN}║  │  ⚠  Passwords: printed below AND in              │        ║${NC}"
 echo -e "${GREEN}║  │     /root/.credentials.txt on the new system.    │        ║${NC}"
 echo -e "${GREEN}║  │                                                  │        ║${NC}"
 echo -e "${GREEN}║  │  Each user has IAM-like permissions via groups.  │        ║${NC}"
@@ -152,8 +152,28 @@ echo -e "${GREEN}║                                                            
 echo -e "${GREEN}╚══════════════════════════════════════════════════════════════╝${NC}"
 echo ""
 
-info "Rebooting in 10 seconds..."
-for i in 10 9 8 7 6 5 4 3 2 1; do
+# Print the actual passwords here. They only ever lived in
+# /root/.credentials.txt on the target — and you can't read that until you
+# log in. Booted a freshly installed VM and had nothing to type at the login
+# prompt; the console print dies with the live system on reboot, so this has
+# to be on screen before the reboot, with enough time to read it.
+# shellcheck disable=SC1090
+. "${ANSWERS}"
+echo -e "${CYAN}Generated credentials (also saved to /root/.credentials.txt on the installed system):${NC}"
+printf "  %-9s %-36s %s\n" "User" "Groups" "Password"
+printf "  %-9s %-36s %s\n" "---------" "------------------------------------" "--------------------------------"
+printf "  %-9s %-36s %s\n" "root"     "(superuser)"                      "${ROOT_PASSWORD}"
+printf "  %-9s %-36s %s\n" "admin"    "wheel, docker, libvirt, journal"  "${ADMIN_PASSWORD}"
+printf "  %-9s %-36s %s\n" "dbadmin"  "postgres, mysql"                  "${DBADMIN_PASSWORD}"
+printf "  %-9s %-36s %s\n" "webadmin" "http"                             "${WEBADMIN_PASSWORD}"
+printf "  %-9s %-36s %s\n" "ops"      "docker, libvirt, journal"         "${OPS_PASSWORD}"
+printf "  %-9s %-36s %s\n" "backup"   "storage"                          "${BACKUP_PASSWORD}"
+echo ""
+echo -e "${YELLOW}On first boot of the installed system the same table is shown on tty1 by acreetionos-firstboot.${NC}"
+echo ""
+
+info "Rebooting in 30 seconds — write the passwords down first."
+for ((i = 30; i >= 1; i--)); do
     echo -ne "${YELLOW}${i}...${NC} "
     sleep 1
 done
