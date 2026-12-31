@@ -10,6 +10,7 @@ Before=lightdm.service display-manager.service
 Type=oneshot
 ExecStart=/usr/local/bin/acreetionos-firstboot tty
 ExecStartPost=/usr/bin/systemctl disable acreetionos-firstboot.service
+StandardInput=tty
 StandardOutput=tty
 StandardError=tty
 TTYPath=/dev/tty1

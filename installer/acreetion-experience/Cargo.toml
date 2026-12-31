@@ -1,0 +1,14 @@
+[package]
+name = "acreetion-experience"
+version = "1.0.0"
+edition = "2021"
+description = "Acreetion Experience — installer watch screen and first-boot onboarding for AcreetionOS Server"
+license = "GPL-3.0-or-later"
+
+[dependencies]
+gtk4 = "0.11"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true

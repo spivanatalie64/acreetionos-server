@@ -6,6 +6,8 @@ out/
 # Compiled binaries
 mkarchiso_wrapper
 *.o
+/installer/acreetion-experience/target/
+airootfs/usr/local/bin/acreetion-experience
 
 # Backup files
 *.bak

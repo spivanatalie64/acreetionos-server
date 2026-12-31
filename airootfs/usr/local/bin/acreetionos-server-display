@@ -1,21 +1,23 @@
 #!/usr/bin/env bash
-# Shows the installer status on tty1 during auto-installation.
+# Live ISO installer screen on tty1 (the getty autologin's login shell).
 #
-# Two modes, same script:
-#   - on the plain tty1 console (DISPLAY unset): starts a minimal X session
-#     (openbox + gnome-terminal, see /root/.xinitrc) and the terminal runs
-#     this script again — so the install can be watched in a window
-#   - inside that terminal (DISPLAY set): prints the banner and follows the
-#     installer service journal (text mode)
-# If X can't start (serial console, no GPU driver) it falls through to the
-# text mode on tty1 — the install itself never depends on the screen.
+# Starts the Acreetion Experience install watch — a GTK4 window (Rust, see
+# installer/acreetion-experience) that streams the unattended installer's
+# journal — inside a minimal X session (openbox WM).
+#
+# If X can't start (serial console, no GPU driver) it falls back to a plain
+# text banner + journal tail on tty1; the install itself never depends on
+# the screen.
 set -euo pipefail
 
-if [[ -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" ]] \
-    && command -v startx >/dev/null 2>&1 && [[ -f /root/.xinitrc ]]; then
-    # -keeptty keeps the VT1 console attached; when the session ends we're
-    # back here and drop to the text view below.
-    if startx -- :0 vt1 >/root/.acreetionos-startx.log 2>&1; then
+if [[ -n "${DISPLAY:-}" ]]; then
+    # Already inside X — run the GTK view directly.
+    exec /usr/local/bin/acreetion-experience --install-watch
+fi
+
+if command -v startx >/dev/null 2>&1 && command -v openbox >/dev/null 2>&1; then
+    if startx /usr/local/bin/acreetionos-experience-session install-watch -- :0 vt1 \
+            >/root/.acreetionos-startx.log 2>&1; then
         exit 0
     fi
     clear

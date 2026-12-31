@@ -37,9 +37,13 @@ Calamares exits 0 even when a job fails.
   cmdline.
 
 ### First-Boot Onboarding ("Acreetion Experience")
-On first boot after installation, `acreetionos-firstboot` runs on tty1 BEFORE
-lightdm (no login prompt — the console is root already). The Acreetion
-Experience is Fedora-style initial setup: shows the generated credentials
+The Acreetion Experience is a **Rust + GTK4 app** (`installer/acreetion-experience`,
+built at ISO build time by `scripts/build-experience.sh`, staged as
+`/usr/local/bin/acreetion-experience`). `acreetionos-firstboot` is just a
+launcher that starts it in a minimal X session (openbox) on tty1.
+
+On first boot after installation it runs BEFORE lightdm (no login prompt —
+the console is root already). Fedora-style initial setup: shows the generated credentials
 (`/root/.credentials.txt`), lets you set real passwords (root / admin /
 dbadmin+webadmin+ops+backup, or explicitly keep the generated ones), hostname,
 timezone, then asks:
@@ -87,11 +91,13 @@ Six dedicated users with group-based permissions — use the right user:
 - `usr/local/bin/acreetionos-server-installer` — unattended Calamares launcher
 - `usr/local/bin/acreetionos-server-config` — chroot config step (server config)
 - `etc/calamares/` — unattended Calamares profile (settings, modules, branding)
-- `usr/local/bin/acreetionos-server-display` — tty1 status display: starts a
-  minimal X session (openbox via `/root/.xinitrc` +
-  `acreetionos-server-installer-session`) with a gnome-terminal tailing the
-  installer journal, so the install can be watched; falls back to the text
-  banner + journal tail on tty1 if X can't start
+- `usr/local/bin/acreetionos-server-display` — tty1 launcher: starts the
+  Acreetion Experience GTK4 install-watch (`acreetion-experience --install-watch`)
+  in a minimal X session (openbox + `acreetionos-experience-session`), which
+  streams the installer journal; falls back to the text banner + journal tail
+  on tty1 if X can't start
+- `installer/acreetion-experience/` — Rust + GTK4 crate: `--install-watch`
+  (live installer screen) and `--onboarding` (first-boot setup)
 - `etc/systemd/system/acreetionos-server-installer.service` — triggers installer
 - `etc/systemd/system/getty@tty1.service.d/autologin.conf` — root autologin
 

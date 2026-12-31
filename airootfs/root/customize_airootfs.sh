@@ -15,3 +15,7 @@ mkinitcpio -p linux
 chmod 755 /usr/lib/libexec/kpmcore_externalcommand 2>/dev/null || true
 chmod 755 /usr/lib/libkpmcore.so.* 2>/dev/null || true
 chmod 755 /usr/lib/qt6/plugins/kpmcore/*.so 2>/dev/null || true
+
+# Same story for the Acreetion Experience binary staged by
+# scripts/build-experience.sh — mkarchiso's cp strips the exec bit.
+chmod 755 /usr/local/bin/acreetion-experience 2>/dev/null || true

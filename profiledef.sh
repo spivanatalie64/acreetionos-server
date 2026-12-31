@@ -21,13 +21,10 @@ file_permissions=(
   ["/root/customize_airootfs.sh"]="0:0:755"
   ["/root/.automated_script.sh"]="0:0:755"
   ["/root/.gnupg"]="0:0:700"
-  # X session for the live installer screen (openbox + gnome-terminal);
-  # xinit execs .xinitrc, so it needs +x — mkarchiso strips modes otherwise.
-  ["/root/.xinitrc"]="0:0:755"
   ["/usr/local/bin/acreetionos-server-installer"]="0:0:755"
   ["/usr/local/bin/acreetionos-server-config"]="0:0:755"
   ["/usr/local/bin/acreetionos-server-display"]="0:0:755"
-  ["/usr/local/bin/acreetionos-server-installer-session"]="0:0:755"
+  ["/usr/local/bin/acreetionos-experience-session"]="0:0:755"
   ["/usr/local/bin/acreetionos-firstboot"]="0:0:755"
   ["/usr/local/bin/acreetionos-strip-gui"]="0:0:755"
   ["/usr/local/bin/acreetionos-install-gui"]="0:0:755"

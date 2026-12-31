@@ -68,7 +68,9 @@ jobs:
             kwidgetsaddons \
             polkit-qt6 \
             util-linux-libs \
-            pkgconf
+            pkgconf \
+            rust \
+            gtk4
         shell: bash
 
       - name: Configure build

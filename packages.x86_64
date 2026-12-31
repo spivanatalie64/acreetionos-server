@@ -137,9 +137,12 @@ cinnamon
 gnome-terminal
 gnome-keyring
 gnome-themes-extra
-# Minimal WM for the live installer screen (openbox session + gnome-terminal
-# tailing the installer journal on tty1 while the unattended install runs).
+# Minimal WM for the Acreetion Experience X session (openbox + the GTK
+# installer watch / onboarding app — see installer/acreetion-experience).
 openbox
+# GTK4 runtime for the Acreetion Experience (Rust app, compiled at build
+# time by scripts/build-experience.sh).
+gtk4
 
 ################################################################################
 # DESKTOP INTEGRATION
