@@ -26,7 +26,7 @@ fi
 clear
 echo ""
 echo "  ╔══════════════════════════════════════════════════════════╗"
-echo "  ║            AcreetionOS Server Installer                 ║"
+echo "  ║        Acreetion Experience — Installing AcreetionOS   ║"
 echo "  ║                                                         ║"
 echo "  ║  The system is being automatically installed to disk.   ║"
 echo "  ║  This will take 5-15 minutes depending on your system.  ║"

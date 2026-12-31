@@ -17,5 +17,5 @@ sleep 1
 
 exec gnome-terminal \
     --maximize \
-    --title="AcreetionOS Server — Installing" \
+    --title="Acreetion Experience — Installing AcreetionOS Server" \
     -- /usr/local/bin/acreetionos-server-display

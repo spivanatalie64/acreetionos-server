@@ -1,5 +1,5 @@
 [Unit]
-Description=AcreetionOS Server First-Boot Wizard
+Description=Acreetion Experience — First-Boot Onboarding
 Documentation=https://github.com/AcreetionOS-Code/acreetionos-server
 After=network-online.target
 Wants=network-online.target

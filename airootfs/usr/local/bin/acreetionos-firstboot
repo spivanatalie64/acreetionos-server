@@ -55,7 +55,7 @@ msgbox() {  # title text [height width]
 
 # --- GUI-mode dialog (desktop autostart, after a normal login) -----------------
 show_gui_dialog() {
-    zenity --question --title="AcreetionOS Server — First Boot" \
+    zenity --question --title="Acreetion Experience — First Boot" \
         --text="Welcome to AcreetionOS Server!\n\nThis system comes with a Cinnamon desktop\npre-installed alongside all server tooling.\n\nDo you want to KEEP the desktop GUI?\n\n  → Yes:  Continue with the desktop experience\n  → No:   Strip the GUI and switch to TTY-only mode\n          (saves ~500MB, frees RAM, tighter security)\n\nYou can change your mind later:\n  strip:  sudo acreetionos-strip-gui\n  add:    sudo acreetionos-install-gui" \
         --width=600 --height=350 \
         --ok-label="Keep GUI" --cancel-label="Strip to TTY" \
@@ -66,7 +66,7 @@ show_gui_dialog() {
 show_credentials() {
     [[ -f "${CREDS}" ]] || return 0
     if command -v whiptail &>/dev/null; then
-        tui --title "AcreetionOS Server — Generated Credentials" \
+        tui --title "Acreetion Experience — Generated Credentials" \
             --textbox "${CREDS}" 26 78 || true
     else
         cat "${CREDS}" > /dev/tty 2>/dev/null || true
@@ -97,23 +97,23 @@ update_credentials_file() {
 set_password_for() {
     local user="$1" label="${2:-$1}" p1 p2
     while true; do
-        p1="$(tui --title "Onboarding — ${label}" --passwordbox "New password for ${user} (no spaces):" 10 60)" || return 0
+        p1="$(tui --title "Acreetion Experience — ${label}" --passwordbox "New password for ${user} (no spaces):" 10 60)" || return 0
         if [[ -z "${p1}" ]]; then
-            msgbox "Onboarding — ${label}" "Empty password — nothing changed." 12 60
+            msgbox "Acreetion Experience — ${label}" "Empty password — nothing changed." 12 60
             continue
         fi
         if [[ "${p1}" =~ [[:space:]] ]]; then
-            msgbox "Onboarding — ${label}" "Passwords can't contain whitespace here — try again." 12 60
+            msgbox "Acreetion Experience — ${label}" "Passwords can't contain whitespace here — try again." 12 60
             continue
         fi
-        p2="$(tui --title "Onboarding — ${label}" --passwordbox "Repeat password for ${user}:" 10 60)" || return 0
+        p2="$(tui --title "Acreetion Experience — ${label}" --passwordbox "Repeat password for ${user}:" 10 60)" || return 0
         if [[ "${p1}" != "${p2}" ]]; then
-            msgbox "Onboarding — ${label}" "Passwords do not match — try again." 12 60
+            msgbox "Acreetion Experience — ${label}" "Passwords do not match — try again." 12 60
             continue
         fi
         printf '%s:%s\n' "${user}" "${p1}" | chpasswd
         update_credentials_file "${user}" "${p1}"
-        msgbox "Onboarding — ${label}" "Password set for ${user}." 12 60
+        msgbox "Acreetion Experience — ${label}" "Password set for ${user}." 12 60
         return 0
     done
 }
@@ -122,7 +122,7 @@ PASSWORDS_CHANGED=false
 password_menu() {
     local choice
     while true; do
-        choice="$(tui --title "Onboarding — Passwords" --menu \
+        choice="$(tui --title "Acreetion Experience — Passwords" --menu \
             "Set real passwords, or keep the random ones generated at install time." \
             22 74 8 \
             "root"     "Set root password" \
@@ -146,7 +146,7 @@ password_menu() {
                 # Fedora requires you to set a password before it lets you
                 # through. Here: say yes to keep the generated ones, or go
                 # back to the menu. Default is No.
-                if tui --title "Onboarding — Passwords" --defaultno --yesno \
+                if tui --title "Acreetion Experience — Passwords" --defaultno --yesno \
                     "You haven't changed any passwords.\n\nKeep the generated passwords shown earlier? (they are saved in /root/.credentials.txt on this system)" \
                     14 70; then
                     break
@@ -160,7 +160,7 @@ set_hostname() {
     local cur host=""
     cur="$(hostname 2>/dev/null || echo acreetion-server)"
     while true; do
-        host="$(tui --title "Onboarding — Hostname" --inputbox \
+        host="$(tui --title "Acreetion Experience — Hostname" --inputbox \
             "Hostname for this server (no spaces):" 12 60 "${cur}")" || return 0
         [[ -z "${host}" ]] || [[ "${host}" =~ [[:space:]] ]] && continue
         if command -v hostnamectl &>/dev/null; then
@@ -179,20 +179,20 @@ set_timezone() {
     local cur tz=""
     cur="$(timedatectl show -p Timezone --value 2>/dev/null || echo UTC)"
     while true; do
-        tz="$(tui --title "Onboarding — Timezone" --inputbox \
+        tz="$(tui --title "Acreetion Experience — Timezone" --inputbox \
             "Timezone (e.g. UTC, America/Chicago):" 12 60 "${cur}")" || return 0
         [[ -z "${tz}" ]] && continue
         if grep -Fxq "${tz}" <<<"$(timedatectl list-timezones 2>/dev/null)"; then
             timedatectl set-timezone "${tz}" || true
             return 0
         fi
-        msgbox "Onboarding — Timezone" "'${tz}' is not a known timezone — try again." 12 60
+        msgbox "Acreetion Experience — Timezone" "'${tz}' is not a known timezone — try again." 12 60
     done
 }
 
 # --- 4. keep GUI / strip to TTY ---------------------------------------------------
 show_tty_dialog() {
-    tui --title "AcreetionOS Server — First Boot" \
+    tui --title "Acreetion Experience — First Boot" \
         --yesno "This system has a light Cinnamon desktop installed alongside
 all the server tooling.
 
@@ -222,13 +222,14 @@ else
     # TTY onboarding — run on the console before the display manager starts.
     exec < /dev/tty1 2>/dev/null || exec < /dev/console 2>/dev/null || true
 
-    msgbox "Welcome to AcreetionOS Server" \
+    msgbox "Welcome to the Acreetion Experience" \
         "First boot setup.
 
 This console is running as root with no password yet, so you can get
 in before any login screen exists.
 
-You'll see the generated credentials, set your own passwords, and pick
+The Acreetion Experience sets up AcreetionOS Server the way you want it:
+you'll see the generated credentials, set your own passwords, and pick
 hostname and timezone. After this, every boot will ask for a normal
 login." 22 74
 
@@ -242,7 +243,7 @@ login." 22 74
         KEEP_GUI=true
     fi
 
-    msgbox "Setup complete" \
+    msgbox "Acreetion Experience — Setup complete" \
         "AcreetionOS Server is ready.
 
 Log in as admin (or root) with the password you just set.

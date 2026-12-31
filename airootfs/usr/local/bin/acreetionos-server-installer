@@ -42,8 +42,8 @@ err()  { echo -e "${RED}[✗]${NC} $1"; }
 banner() {
     echo -e "${CYAN}"
     echo "╔══════════════════════════════════════════════════════════════╗"
-    echo "║               AcreetionOS Server Installer                  ║"
-    echo "║        Auto-deploying server with Desktop Experience        ║"
+    echo "║              Acreetion Experience — Installing               ║"
+    echo "║         AcreetionOS Server · unattended auto-install         ║"
     echo "╚══════════════════════════════════════════════════════════════╝"
     echo -e "${NC}"
 }

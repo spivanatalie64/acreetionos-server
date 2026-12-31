@@ -36,12 +36,13 @@ Calamares exits 0 even when a job fails.
   disks < 8 GiB); override with `acreetionos.disk=/dev/sdX` on the kernel
   cmdline.
 
-### First-Boot Onboarding
+### First-Boot Onboarding ("Acreetion Experience")
 On first boot after installation, `acreetionos-firstboot` runs on tty1 BEFORE
-lightdm (no login prompt — the console is root already). Fedora-style initial
-setup: shows the generated credentials (`/root/.credentials.txt`), lets you set
-real passwords (root / admin / dbadmin+webadmin+ops+backup, or explicitly keep
-the generated ones), hostname, timezone, then asks:
+lightdm (no login prompt — the console is root already). The Acreetion
+Experience is Fedora-style initial setup: shows the generated credentials
+(`/root/.credentials.txt`), lets you set real passwords (root / admin /
+dbadmin+webadmin+ops+backup, or explicitly keep the generated ones), hostname,
+timezone, then asks:
 - **Keep GUI**: light Cinnamon desktop + server tools
 - **Strip to TTY**: Removes ~500MB of desktop packages, switches to multi-user.target
 
