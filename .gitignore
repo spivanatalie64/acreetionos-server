@@ -23,3 +23,8 @@ airootfs/usr/lib/libexec/kpmcore_externalcommand
 airootfs/usr/share/polkit-1/actions/org.kde.kpmcore.externalcommand.policy
 airootfs/usr/share/dbus-1/system-services/org.kde.kpmcore.helperinterface.service
 airootfs/usr/share/dbus-1/system.d/org.kde.kpmcore.helperinterface.conf
+
+# Test outputs
+tests/gui/out/
+tests/vm/vm-out/
+vm-out/

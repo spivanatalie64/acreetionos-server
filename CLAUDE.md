@@ -119,3 +119,13 @@ Six dedicated users with group-based permissions — use the right user:
 - **Dev**: base-devel, git, go, rust, nodejs, python
 - **Maintenance**: btop, ncdu, htop, tmux, screen, nftables, pkgfile, arch-audit
 - **Backup**: restic, borg, timeshift, testdisk, ddrescue, fsarchiver
+
+## Testing
+
+See `tests/README.md`.
+
+- `tests/gui/` — headless Docker + Xvfb GUI test of the Acreetion Experience
+  (Rust + GTK4): `docker build -f tests/gui/Dockerfile -t acreetion-experience-test . && docker run --rm -v "$PWD/tests/gui/out:/out" acreetion-experience-test`
+- `tests/vm/` — full-stack QEMU/KVM ISO test: `tests/vm/test-iso.sh <iso> [outdir]`
+  (boots the live ISO, unattended install, reboot into the installed disk,
+  screenshots via QMP every 20s)

@@ -1,0 +1,9 @@
+# Docker build context for tests/gui/Dockerfile — only needs the Rust crate
+# and tests/gui/run-tests.sh. Everything else (test output owned by root,
+# work dirs, git history) stays out.
+.git
+work
+out
+tests/gui/out
+tests/vm
+airootfs

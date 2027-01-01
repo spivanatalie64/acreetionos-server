@@ -171,6 +171,15 @@ fn page_box() -> GtkBox {
     page
 }
 
+/// Flexible spacer — pushes the primary action button to the bottom-right of
+/// every page so the layout is the same no matter how much content a page
+/// has (and the GUI test can hit one known corner).
+fn spacer() -> GtkBox {
+    let s = GtkBox::new(Orientation::Vertical, 0);
+    s.set_vexpand(true);
+    s
+}
+
 // ==============================================================================
 // --install-watch : live installer screen
 // ==============================================================================
@@ -316,6 +325,7 @@ fn build_onboarding(app: &Application) {
             stack2.set_visible_child_name("creds");
         });
         page.append(&body);
+        page.append(&spacer());
         page.append(&btn);
         stack.add_named(&page, Some("welcome"));
     }
@@ -352,6 +362,8 @@ fn build_onboarding(app: &Application) {
         let grid = Grid::new();
         grid.set_row_spacing(10);
         grid.set_column_spacing(14);
+        grid.set_vexpand(true);
+        grid.set_valign(gtk::Align::Start);
         let mut entries = Vec::new();
         for (row, user) in ACCOUNTS.iter().enumerate() {
             let label = Label::new(Some(user));
@@ -450,6 +462,7 @@ fn build_onboarding(app: &Application) {
             });
         }
         page.append(&host_entry);
+        page.append(&spacer());
         page.append(&status);
         page.append(&btn);
         stack.add_named(&page, Some("hostname"));
@@ -487,6 +500,7 @@ fn build_onboarding(app: &Application) {
             });
         }
         page.append(&tz_entry);
+        page.append(&spacer());
         page.append(&status);
         page.append(&btn);
         stack.add_named(&page, Some("timezone"));
@@ -521,6 +535,7 @@ fn build_onboarding(app: &Application) {
         page.append(&keep);
         page.append(&strip);
         page.append(&note);
+        page.append(&spacer());
         page.append(&btn);
         stack.add_named(&page, Some("gui"));
     }
@@ -559,6 +574,7 @@ fn build_onboarding(app: &Application) {
             });
         }
         page.append(&body);
+        page.append(&spacer());
         page.append(&btn);
         stack.add_named(&page, Some("finish"));
     }
@@ -585,5 +601,9 @@ fn main() {
             build_onboarding(app);
         }
     });
-    app.run();
+    // Don't hand our own flags to GApplication — its option parser rejects
+    // unknown arguments with "Unknown option --onboarding". We've already
+    // read the mode above, so run with just argv[0].
+    let prog = args.first().cloned().unwrap_or_default();
+    app.run_with_args(&[prog.as_str()]);
 }
