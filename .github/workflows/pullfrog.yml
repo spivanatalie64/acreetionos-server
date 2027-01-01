@@ -18,7 +18,10 @@ on:
         description: Run name
       model:
         type: string
-        description: Model slug, e.g. openrouter/deepseek-flash or deepseek/deepseek-v4-pro
+        # Free models only. OpenRouter's free router — no credits on the account and
+        # no paid provider keys in this repo; do not wire a paid model in here.
+        default: openrouter/openrouter/free
+        description: Model slug (free models only), e.g. openrouter/openrouter/free
 
 # contents: read at the workflow level. With the Pullfrog app installed the action
 # mints its own scoped token via OIDC; on the standalone GH_TOKEN path below it gets
@@ -50,9 +53,8 @@ jobs:
           # installation (which is not installed on this repo). Only works for manual
           # dispatches; the server-driven automations still need the GitHub App.
           GH_TOKEN: ${{ github.token }}
-          # Only the provider keys this repo actually holds. Anthropic/OpenAI/Google/etc.
-          # lines from the upstream template are left out until those secrets exist.
-          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
-          DEEPINFRA_API_KEY: ${{ secrets.DEEPINFRA_API_KEY }}
-          # Secret has been in this repo since the June attempt and nothing else reads it.
+          # Free models only — the repo is on OpenRouter's free router (`openrouter/free`),
+          # so the OpenRouter key is the only provider credential wired. DeepSeek and
+          # DeepInfra keys from the June attempt are deliberately not passed through:
+          # DeepSeek's is dead (401) and DeepInfra has no provider in pullfrog's catalog.
           OPENROUTER_API_KEY: ${{ secrets.ORGANIZATION_OPENROUTER_KEY }}
