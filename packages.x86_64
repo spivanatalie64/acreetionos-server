@@ -86,10 +86,12 @@ rsync
 # plugins/headers on top of the staged library.
 ################################################################################
 calamares
-# Runtime dep the calamares package metadata doesn't declare: calamares links
-# libyaml-cpp.so.0.9 directly and the ISO died with "error while loading
-# shared libraries: libyaml-cpp.so.0.9" without it. (Same pattern as kpmcore
-# — the package's Depends list is incomplete.)
+# calamares 3.3.8-1 links libyaml-cpp.so.0.9 directly (readelf NEEDED) but its
+# Depends list omits yaml-cpp, so pacstrap never pulls it and the ISO dies on
+# launch with "libyaml-cpp.so.0.9: cannot open shared object file". yaml-cpp
+# 0.9.0-1 from acreetionOSREPO ships exactly that soname. Not the kpmcore
+# case — kpmcore is staged by the compat script above because the repo package
+# has a different SOVERSION; this one is just a missing Depends entry.
 yaml-cpp
 
 # AUDIO — full desktop audio stack
