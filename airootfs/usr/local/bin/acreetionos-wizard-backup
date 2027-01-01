@@ -2,17 +2,18 @@
 # AcreetionOS Server — Backup Setup Wizard
 # Configure and schedule backups with restic, borg, or timeshift.
 set -euo pipefail
-RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; BLUE='\033[0;34m'; CYAN='\033[0;36m'; NC='\033[0m'; BOLD='\033[1m'
+GREEN='\033[0;32m'; YELLOW='\033[1;33m'; CYAN='\033[0;36m'; NC='\033[0m'; BOLD='\033[1m'
 [[ $EUID -ne 0 ]] && exec sudo "$0" "$@"
 
 # Run backup if called with --run (from timer)
 if [[ "${1:-}" == "--run" ]]; then
     if [[ -f /etc/acreetionos-backup.conf ]]; then
+        # shellcheck source=/dev/null
         source /etc/acreetionos-backup.conf
         echo "[$(date)] Running scheduled backup..."
         case "${BACKUP_TOOL:-}" in
-            restic)  restic --repo "$BACKUP_DEST" backup ${BACKUP_PATHS:-/home /etc /var/lib} ;;
-            borg)    borg create "$BACKUP_DEST::$(date +%Y%m%d-%H%M%S)" ${BACKUP_PATHS:-/home /etc /var/lib} ;;
+            restic)  read -ra _bp <<< "${BACKUP_PATHS:-/home /etc /var/lib}"; restic --repo "$BACKUP_DEST" backup "${_bp[@]}" ;;
+            borg)    read -ra _bp <<< "${BACKUP_PATHS:-/home /etc /var/lib}"; borg create "$BACKUP_DEST::$(date +%Y%m%d-%H%M%S)" "${_bp[@]}" ;;
             timeshift) timeshift --create --comments "automated" ;;
             *) echo "  No backup tool configured. Run acreetionos-wizard-backup to set up." ;;
         esac
@@ -74,7 +75,7 @@ while true; do
                 timeshift --create --comments "initial" 2>/dev/null || true
                 echo -e "${GREEN}[✓]${NC} timeshift configured. First snapshot created."
             else
-                echo "  timeshift not installed." ;;
+                echo "  timeshift not installed."
             fi ;;
         4)
             systemctl enable --now acreetionos-daily-backup.timer 2>/dev/null || true
@@ -84,12 +85,16 @@ while true; do
             echo -e "${YELLOW}[!]${NC} Daily backup timer disabled" ;;
         6)
             if [[ -f /etc/acreetionos-backup.conf ]]; then
+                # shellcheck source=/dev/null
                 source /etc/acreetionos-backup.conf
                 case "$BACKUP_TOOL" in
                     restic)
-                        restic -r "$BACKUP_DEST" backup $BACKUP_PATHS --password-fallback="$RESTIC_PASSWORD" 2>/dev/null || \
-                        RESTIC_PASSWORD="$RESTIC_PASSWORD" restic -r "$BACKUP_DEST" backup $BACKUP_PATHS 2>/dev/null || true ;;
-                    borg) borg create "$BACKUP_DEST::$(date +%Y%m%d-%H%M%S)" $BACKUP_PATHS 2>/dev/null || true ;;
+                        read -ra _bp <<< "$BACKUP_PATHS"
+                        restic -r "$BACKUP_DEST" backup "${_bp[@]}" --password-fallback="$RESTIC_PASSWORD" 2>/dev/null || \
+                        RESTIC_PASSWORD="$RESTIC_PASSWORD" restic -r "$BACKUP_DEST" backup "${_bp[@]}" 2>/dev/null || true ;;
+                    borg)
+                        read -ra _bp <<< "$BACKUP_PATHS"
+                        borg create "$BACKUP_DEST::$(date +%Y%m%d-%H%M%S)" "${_bp[@]}" 2>/dev/null || true ;;
                     timeshift) timeshift --create --comments "manual" 2>/dev/null || true ;;
                 esac
                 echo -e "${GREEN}[✓]${NC} Backup completed."
@@ -98,6 +103,7 @@ while true; do
             fi ;;
         7)
             if [[ -f /etc/acreetionos-backup.conf ]]; then
+                # shellcheck source=/dev/null
                 source /etc/acreetionos-backup.conf
                 case "$BACKUP_TOOL" in
                     restic)  restic -r "$BACKUP_DEST" snapshots 2>/dev/null || true ;;
@@ -115,6 +121,7 @@ while true; do
             read -r -p "  Choice: " rt
             case "$rt" in
                 1)
+                    # shellcheck source=/dev/null
                     [[ -f /etc/acreetionos-backup.conf ]] && source /etc/acreetionos-backup.conf || true
                     if [[ -n "${BACKUP_DEST:-}" ]]; then
                         restic -r "$BACKUP_DEST" snapshots 2>/dev/null | head -10
@@ -125,6 +132,7 @@ while true; do
                         echo -e "${GREEN}[✓]${NC} Restored snapshot $rsid to $rtdir"
                     fi ;;
                 2)
+                    # shellcheck source=/dev/null
                     [[ -f /etc/acreetionos-backup.conf ]] && source /etc/acreetionos-backup.conf || true
                     if [[ -n "${BACKUP_DEST:-}" ]]; then
                         borg list "$BACKUP_DEST" 2>/dev/null | head -10

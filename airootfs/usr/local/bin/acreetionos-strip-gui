@@ -47,10 +47,10 @@ systemctl set-default multi-user.target 2>/dev/null || true
 
 # 2. Remove desktop packages
 echo "[2/5] Removing desktop environment packages..."
-PACMAN_OPTS="--noconfirm --nosave --cachedir=/dev/null"
+PACMAN_OPTS=(--noconfirm --nosave --cachedir=/dev/null)
 
 # Remove cinnamon and friends
-pacman -Rdd ${PACMAN_OPTS} 2>/dev/null \
+pacman -Rdd "${PACMAN_OPTS[@]}" 2>/dev/null \
     cinnamon cinnamon-control-center cinnamon-desktop cinnamon-menus \
     cinnamon-session cinnamon-settings-daemon cinnamon-screensaver \
     cinnamon-translations cjs muffin nemo \
@@ -63,7 +63,7 @@ pacman -Rdd ${PACMAN_OPTS} 2>/dev/null \
 
 # Remove display server
 echo "[3/5] Removing display server..."
-pacman -Rdd ${PACMAN_OPTS} 2>/dev/null \
+pacman -Rdd "${PACMAN_OPTS[@]}" 2>/dev/null \
     xorg-server xorg-server-common xorg-xinit xorg-xrandr xorg-xrdb \
     mesa mesa-utils glu \
     xf86-input-libinput xf86-video-amdgpu xf86-video-intel xf86-video-nouveau \
@@ -72,16 +72,16 @@ pacman -Rdd ${PACMAN_OPTS} 2>/dev/null \
 
 # Remove audio
 echo "[4/5] Removing audio stack..."
-pacman -Rdd ${PACMAN_OPTS} 2>/dev/null \
+pacman -Rdd "${PACMAN_OPTS[@]}" 2>/dev/null \
     pipewire-pulse wireplumber pavucontrol alsa-utils sof-firmware \
     || true
 
 # Remove plymouth
-pacman -Rdd ${PACMAN_OPTS} 2>/dev/null plymouth || true
+pacman -Rdd "${PACMAN_OPTS[@]}" 2>/dev/null plymouth || true
 
 # 3. Clean up orphaned dependencies
 echo "[5/5] Cleaning up orphaned packages..."
-pacman -Qdtq 2>/dev/null | pacman -Rns ${PACMAN_OPTS} - 2>/dev/null || true
+pacman -Qdtq 2>/dev/null | pacman -Rns "${PACMAN_OPTS[@]}" - 2>/dev/null || true
 
 # 4. Remove first-boot marker so the script can re-run if needed
 rm -f /etc/acreetionos-firstboot-done

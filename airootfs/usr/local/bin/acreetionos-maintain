@@ -15,7 +15,7 @@ warn() { echo -e "${YELLOW}[!]${NC} $1"; }
 err()  { echo -e "${RED}[✗]${NC} $1"; }
 
 # Check if user is in wheel group (has admin access)
-if [[ $EUID -ne 0 ]] && ! groups | grep -q '\bwheel\b'; then
+if [[ $EUID -ne 0 ]] && ! grep -q '\bwheel\b' <<< "$(groups)"; then
     echo "This tool requires admin access. Log in as 'admin' or use 'su admin'."
     exit 1
 fi
@@ -78,7 +78,8 @@ while true; do
                 echo "${orphans}"
                 read -r -p "Remove them? [y/N]: " yn
                 if [[ "${yn}" == "y" ]]; then
-                    pacman -Rns --noconfirm ${orphans} 2>/dev/null || true
+                    mapfile -t _orphans <<< "${orphans}"
+                    pacman -Rns --noconfirm "${_orphans[@]}" 2>/dev/null || true
                     log "Orphans removed."
                 fi
             fi
@@ -197,7 +198,7 @@ EOF
             ;;
         12)
             info "Checking SSL certificate expiry..."
-            for cert in /etc/letsencrypt/live/*/fullchain.pem 2>/dev/null; do
+            for cert in /etc/letsencrypt/live/*/fullchain.pem; do
                 if [[ -f "${cert}" ]]; then
                     domain=$(basename "$(dirname "${cert}")")
                     expires=$(openssl x509 -enddate -noout -in "${cert}" 2>/dev/null | cut -d= -f2)
