@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Minimal X session for the Acreetion Experience GTK app.
+#
+# $1 = install-watch (live ISO installer screen) or onboarding (first boot)
+# openbox is the WM so the GTK window gets focus + fullscreen support; the
+# app itself is the session's main process (exit it -> X exits).
+set -euo pipefail
+
+case "${1:-onboarding}" in
+    install-watch) flag="--install-watch" ;;
+    *)             flag="--onboarding" ;;
+esac
+
+export TERM=xterm-256color
+openbox &
+sleep 1
+exec /usr/local/bin/acreetion-experience "${flag}"

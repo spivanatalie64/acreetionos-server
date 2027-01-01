@@ -1,11 +1,34 @@
 #!/usr/bin/env bash
-# Shows the installer status on tty1 during auto-installation
+# Live ISO installer screen on tty1 (the getty autologin's login shell).
+#
+# Starts the Acreetion Experience install watch — a GTK4 window (Rust, see
+# installer/acreetion-experience) that streams the unattended installer's
+# journal — inside a minimal X session (openbox WM).
+#
+# If X can't start (serial console, no GPU driver) it falls back to a plain
+# text banner + journal tail on tty1; the install itself never depends on
+# the screen.
 set -euo pipefail
+
+if [[ -n "${DISPLAY:-}" ]]; then
+    # Already inside X — run the GTK view directly.
+    exec /usr/local/bin/acreetion-experience --install-watch
+fi
+
+if command -v startx >/dev/null 2>&1 && command -v openbox >/dev/null 2>&1; then
+    if startx /usr/local/bin/acreetionos-experience-session install-watch -- :0 vt1 \
+            >/root/.acreetionos-startx.log 2>&1; then
+        exit 0
+    fi
+    clear
+    echo "Graphical installer screen failed to start (see /root/.acreetionos-startx.log) — text view follows."
+    sleep 2
+fi
 
 clear
 echo ""
 echo "  ╔══════════════════════════════════════════════════════════╗"
-echo "  ║            AcreetionOS Server Installer                 ║"
+echo "  ║        Acreetion Experience — Installing AcreetionOS   ║"
 echo "  ║                                                         ║"
 echo "  ║  The system is being automatically installed to disk.   ║"
 echo "  ║  This will take 5-15 minutes depending on your system.  ║"

@@ -1,0 +1,5 @@
+---
+type:       "job"
+name:       "acreetionos-storage"
+interface:  "python"
+script:     "main.py"

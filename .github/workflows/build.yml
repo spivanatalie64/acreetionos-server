@@ -59,7 +59,18 @@ jobs:
             mtools \
             curl \
             zip \
-            python
+            python \
+            cmake \
+            extra-cmake-modules \
+            qt6-base \
+            kcoreaddons \
+            ki18n \
+            kwidgetsaddons \
+            polkit-qt6 \
+            util-linux-libs \
+            pkgconf \
+            rust \
+            gtk4
         shell: bash
 
       - name: Configure build

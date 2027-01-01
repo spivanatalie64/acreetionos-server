@@ -6,6 +6,8 @@ out/
 # Compiled binaries
 mkarchiso_wrapper
 *.o
+/installer/acreetion-experience/target/
+airootfs/usr/local/bin/acreetion-experience
 
 # Backup files
 *.bak
@@ -13,3 +15,16 @@ mkarchiso_wrapper
 
 # Pacman cache
 /var/cache/pacman/pkg/*
+
+# Build-time KPMCore compatibility library (scripts/build-kpmcore-compat.sh)
+airootfs/usr/lib/libkpmcore.so.*
+airootfs/usr/lib/qt6/plugins/kpmcore/
+airootfs/usr/lib/libexec/kpmcore_externalcommand
+airootfs/usr/share/polkit-1/actions/org.kde.kpmcore.externalcommand.policy
+airootfs/usr/share/dbus-1/system-services/org.kde.kpmcore.helperinterface.service
+airootfs/usr/share/dbus-1/system.d/org.kde.kpmcore.helperinterface.conf
+
+# Test outputs
+tests/gui/out/
+tests/vm/vm-out/
+vm-out/

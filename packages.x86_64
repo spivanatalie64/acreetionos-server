@@ -15,6 +15,10 @@ linux-firmware
 mkinitcpio
 mkinitcpio-archiso
 mkinitcpio-nfs-utils
+# archiso's default HOOKS include archiso_pxe_nbd, which needs the
+# nbd-client binary at mkinitcpio time — without it the customize_airootfs
+# initramfs build exits non-zero and aborts the whole ISO build.
+nbd
 mkinitcpio-busybox
 mkinitcpio-systemd-tool
 mkinitcpio-openswap
@@ -70,6 +74,19 @@ openssh
 rsync
 
 ################################################################################
+################################################################################
+# INSTALLER — unattended Calamares.
+# The profile lives in airootfs/etc/calamares; on the installed system
+# acreetionos-server-config removes it so the installer can't re-run.
+# libkpmcore is NOT a repo package: scripts/build-kpmcore-compat.sh reads the
+# calamares package's ELF NEEDED soname (libkpmcore.so.NN) out of the repo,
+# finds the KPMCore release with that SOVERSION upstream, compiles it at build
+# time and stages the library into airootfs. It tracks the version by itself
+# — do NOT re-add the kpmcore package, it would drop a different series'
+# plugins/headers on top of the staged library.
+################################################################################
+calamares
+
 # AUDIO — full desktop audio stack
 ################################################################################
 alsa-utils
@@ -105,22 +122,27 @@ lightdm-gtk-greeter
 accountsservice
 
 ################################################################################
-# CINNAMON DESKTOP — full desktop experience
+# CINNAMON DESKTOP — light: core + nemo + one terminal, nothing else
 ################################################################################
+# `cinnamon` pulls the required cinnamon-control-center / -desktop / -menus /
+# -screensaver / -session / -settings-daemon / -translations / cjs / muffin /
+# nemo / network-manager-applet / papirus-icon-theme deps itself — listing
+# them again was duplicate weight nobody read, so they're gone from here.
+# What also dropped out on purpose: xed, gnome-system-monitor,
+# webapp-manager, fastfetch, pamac-gtk3, mate-icon-theme-faenza. A server's
+# desktop is for administrating the box, not a second workstation.
+# gnome-terminal is the terminal: the live installer screen shows the
+# install log in one (WM + gnome-terminal, see acreetionos-server-display).
 cinnamon
-cinnamon-control-center
-cinnamon-desktop
-cinnamon-menus
-cinnamon-session
-cinnamon-settings-daemon
-cinnamon-screensaver
-cinnamon-translations
-cjs
-muffin
-nemo
 gnome-terminal
 gnome-keyring
 gnome-themes-extra
+# Minimal WM for the Acreetion Experience X session (openbox + the GTK
+# installer watch / onboarding app — see installer/acreetion-experience).
+openbox
+# GTK4 runtime for the Acreetion Experience (Rust app, compiled at build
+# time by scripts/build-experience.sh).
+gtk4
 
 ################################################################################
 # DESKTOP INTEGRATION
@@ -131,19 +153,9 @@ xdg-user-dirs-gtk
 xdg-utils
 
 ################################################################################
-# DESKTOP APPLICATIONS — utilities, not bloat
-################################################################################
-xed
-gnome-system-monitor
-webapp-manager
-fastfetch
-pamac-gtk3
-
-################################################################################
 # THEMES & ICONS — same look as desktop version
 ################################################################################
 adwaita-icon-theme
-mate-icon-theme-faenza
 gnu-free-fonts
 
 ################################################################################
@@ -172,6 +184,12 @@ fakeroot
 ################################################################################
 # HARDWARE SUPPORT
 ################################################################################
+# The custom pacman package's post-install hook adds 'r8125' to MODULES in
+# /etc/mkinitcpio.conf.d/archiso.conf for the RTL8125 NIC driver. Without
+# the module present mkinitcpio errors "module not found: r8125" and the
+# ISO build stops. r8125-dkms builds it against linux-headers (already in
+# this list) during the build.
+r8125-dkms
 usbutils
 nvme-cli
 smartmontools
@@ -221,7 +239,9 @@ buildkit
 ################################################################################
 prometheus
 grafana
-node_exporter
+# Arch's package name is prometheus-node-exporter; plain node_exporter isn't
+# in the repos and pacstrap hard-fails on any missing target.
+prometheus-node-exporter
 netdata
 
 ################################################################################
@@ -232,7 +252,8 @@ dnsmasq
 nftables
 iptables-nft
 wireguard-tools
-frr
+# frr isn't in any of the three repos — dropped so the build isn't blocked;
+# re-add when it's mirrored.
 bird
 
 ################################################################################
@@ -278,7 +299,6 @@ chrony
 ################################################################################
 # MAINTENANCE & RECOVERY TOOLS — Arch-based, just better
 ################################################################################
-arch-install-scripts
 pkgfile
 arch-audit
 testdisk
@@ -333,7 +353,8 @@ ripgrep
 fd
 jq
 yq
-delta
+# git-delta is Arch's package name for the delta pager
+git-delta
 sd
 cheat
 tldr
@@ -341,22 +362,21 @@ tealdeer
 micro
 fzf
 zoxide
-procs
-bottom
 
 # ── DEVELOPMENT & BUILD TOOLS ───────────────────────────────────────────
 make
 cmake
 gcc
-gh
+# github-cli is Arch's package name for gh
+github-cli
 glab
 httpie
 curlie
 
 # ── DATABASE CLIs ────────────────────────────────────────────────────────
-mycli
+# mycli and usql aren't in any of the three repos — dropped so the build
+# isn't blocked; pgcli is there.
 pgcli
-usql
 
 # ── CONTAINER TOOLS ─────────────────────────────────────────────────────
 lazygit
@@ -368,8 +388,8 @@ lynis
 rkhunter
 chkrootkit
 fail2ban
+# freshclam ships inside the clamav package (there is no clamav-freshclam pkg)
 clamav
-clamav-freshclam
 
 # ── LOG MANAGEMENT ───────────────────────────────────────────────────────
 lnav

@@ -1,0 +1,5 @@
+---
+type:       "job"
+name:       "acreetionos-preseed"
+interface:  "python"
+script:     "main.py"

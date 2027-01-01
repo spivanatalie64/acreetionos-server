@@ -1,5 +1,5 @@
 [Unit]
-Description=AcreetionOS Server First-Boot Wizard
+Description=Acreetion Experience — First-Boot Onboarding
 Documentation=https://github.com/AcreetionOS-Code/acreetionos-server
 After=network-online.target
 Wants=network-online.target
@@ -10,12 +10,15 @@ Before=lightdm.service display-manager.service
 Type=oneshot
 ExecStart=/usr/local/bin/acreetionos-firstboot tty
 ExecStartPost=/usr/bin/systemctl disable acreetionos-firstboot.service
+StandardInput=tty
 StandardOutput=tty
 StandardError=tty
 TTYPath=/dev/tty1
 TTYReset=yes
 TTYVHangup=yes
-TimeoutStartSec=120
+# Onboarding waits for a human (passwords, hostname, timezone, GUI choice) —
+# the old 120s timeout would kill the wizard while it's being read.
+TimeoutStartSec=1800
 RemainAfterExit=no
 
 [Install]
