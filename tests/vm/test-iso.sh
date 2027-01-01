@@ -33,7 +33,9 @@ QEMU_OPTS=(
     -smp 4 -m 4096
     -drive "file=${OUT}/disk.qcow2,if=virtio,format=qcow2"
     -cdrom "${ISO}"
-    -boot order=dc
+    # first boot from the CD (live ISO); after the installer's reboot falls
+    # back to the default order -> hard disk (the installed system)
+    -boot once=d
     -display none -vga std
     -qmp "unix:${OUT}/qmp.sock,server=on,wait=off"
     -serial "file:${OUT}/serial.log"
