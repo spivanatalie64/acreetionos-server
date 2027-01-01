@@ -1,0 +1,48 @@
+# Upstream template: https://github.com/pullfrog/pullfrog/blob/main/.github/workflows/pullfrog.yml
+# Pullfrog's own automations (PR review, @pullfrog mentions, CI autofix) are driven by
+# their server after the GitHub App is installed — this workflow is only the agent runner
+# that Pullfrog dispatches, plus a manual dispatch handle for running a prompt ourselves.
+#
+# Pinned to v0 (3ed9045, v0.1.215). Not @main: this job gets id-token: write, and a
+# floating ref on a privileged action is a supply-chain hole waiting for a bad commit.
+name: Pullfrog
+run-name: ${{ inputs.name || github.workflow }}
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        type: string
+        description: Agent prompt
+      name:
+        type: string
+        description: Run name
+
+# contents: read at the workflow level — the action mints its own scoped installation
+# token via OIDC, so nothing here needs a write token handed to it directly.
+permissions:
+  contents: read
+
+jobs:
+  pullfrog:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: Checkout code
+        # v6 to match the upstream template; the rest of this repo's workflows are on v4,
+        # which is why GitHub prints the Node 20 deprecation warning in the ShellCheck log.
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+      - name: Run agent
+        uses: pullfrog/pullfrog@v0
+        with:
+          prompt: ${{ inputs.prompt }}
+        env:
+          # Only the provider keys this repo actually holds. Anthropic/OpenAI/Google/etc.
+          # lines from the upstream template are left out until those secrets exist.
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          DEEPINFRA_API_KEY: ${{ secrets.DEEPINFRA_API_KEY }}
+          # Secret has been in this repo since the June attempt and nothing else reads it.
+          OPENROUTER_API_KEY: ${{ secrets.ORGANIZATION_OPENROUTER_KEY }}
