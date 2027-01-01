@@ -1,0 +1,1 @@
+Why: -boot order=dc would boot the live ISO again after the installer's reboot (CD priority) and reinstall forever; once=d boots CD first then falls back to the disk.
