@@ -1,0 +1,1 @@
+Why: same removal as main (#4/#5) applied directly to this branch because mirror.yml triggers on: [push] and this branch still had it, so every push kept failing Mirror to GitLab. GitLab is retired (2026-12-07).
