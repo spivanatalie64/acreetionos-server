@@ -584,7 +584,7 @@ _make_common_bootmode_grub_copy_to_isofs() {
         files_to_copy+=("${profile}/grub/"!(*.cfg))
     fi
     install -d -m 0755 -- "${isofs_dir}/boot/grub"
-    cp -r --remove-destination -- "${files_to_copy[@]}" "${isofs_dir}/boot/grub/"
+    cp -R --remove-destination -- "${files_to_copy[@]}" "${isofs_dir}/boot/grub/"
 }
 
 # Prepare GRUB configuration files
@@ -899,7 +899,7 @@ _make_common_bootmode_systemd-boot_conf() {
 
 # Copy systemd-boot configuration files to ISO 9660
 _make_common_bootmode_systemd-boot_conf.isofs() {
-    cp -r --remove-destination -- "${work_dir}/loader" "${isofs_dir}/"
+    cp -R --remove-destination -- "${work_dir}/loader" "${isofs_dir}/"
 }
 
 # Copy systemd-boot configuration files to FAT image
@@ -1721,7 +1721,7 @@ _read_profile() {
         cd -- "${profile}"
 
         # Source profile's variables
-        # shellcheck source=configs/releng/profiledef.sh
+        # shellcheck source=/dev/null
         . "${profile}/profiledef.sh"
 
         # Resolve paths of files that are expected to reside in the profile's directory

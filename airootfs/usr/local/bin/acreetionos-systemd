@@ -7,7 +7,7 @@
 set -euo pipefail
 
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'
-BLUE='\033[0;34m'; CYAN='\033[0;36m'; MAG='\033[0;35m'; NC='\033[0m'
+BLUE='\033[0;34m'; CYAN='\033[0;36m'; NC='\033[0m'
 BOLD='\033[1m'
 
 log()   { echo -e "${GREEN}[✓]${NC} $1"; }
@@ -17,7 +17,7 @@ err()   { echo -e "${RED}[✗]${NC} $1"; }
 header(){ echo -e "\n${CYAN}${BOLD}━━━ $1 ━━━${NC}\n"; }
 
 # ── Prerequisites ──
-if [[ $EUID -ne 0 ]] && ! groups | grep -q '\bwheel\b'; then
+if [[ $EUID -ne 0 ]] && ! grep -q '\bwheel\b' <<< "$(groups)"; then
     echo "This tool requires admin access. Use 'su - admin' first."
     exit 1
 fi
@@ -192,7 +192,7 @@ service_management() {
                 ;;
             3)
                 header "Failed Services"
-                if systemctl --failed --no-pager --no-legend 2>/dev/null | grep -q .; then
+                if grep -q . <<< "$(systemctl --failed --no-pager --no-legend 2>/dev/null)"; then
                     systemctl --failed --no-pager --no-legend | \
                         awk '{printf "  %-45s %s\n", $1, $3}'
                 else
@@ -214,16 +214,16 @@ service_management() {
                 if select_unit "service"; then
                     unit="$SELECTED"
                     case "$sc" in
-                        4)  systemctl start "$unit" && log "Started $unit" || err "Failed to start $unit" ;;
-                        5)  systemctl stop "$unit" && log "Stopped $unit" || err "Failed to stop $unit" ;;
-                        6)  systemctl restart "$unit" && log "Restarted $unit" || err "Failed to restart $unit" ;;
-                        7)  systemctl reload "$unit" 2>/dev/null && log "Reloaded $unit" || warn "$unit does not support reload" ;;
-                        8)  systemctl enable "$unit" && log "Enabled $unit" || err "Failed to enable $unit" ;;
-                        9)  systemctl disable "$unit" && log "Disabled $unit" || err "Failed to disable $unit" ;;
-                        10) systemctl enable --now "$unit" && log "Enabled+started $unit" || err "Failed" ;;
-                        11) systemctl disable --now "$unit" && log "Disabled+stopped $unit" || err "Failed" ;;
-                        12) confirm "Mask $unit? This will prevent all starts (manual & automatic)" && systemctl mask "$unit" && log "Masked $unit" || warn "Cancelled" ;;
-                        13) systemctl unmask "$unit" && log "Unmasked $unit" || err "Failed" ;;
+                        4)  if systemctl start "$unit"; then log "Started $unit"; else err "Failed to start $unit"; fi ;;
+                        5)  if systemctl stop "$unit"; then log "Stopped $unit"; else err "Failed to stop $unit"; fi ;;
+                        6)  if systemctl restart "$unit"; then log "Restarted $unit"; else err "Failed to restart $unit"; fi ;;
+                        7)  if systemctl reload "$unit" 2>/dev/null; then log "Reloaded $unit"; else warn "$unit does not support reload"; fi ;;
+                        8)  if systemctl enable "$unit"; then log "Enabled $unit"; else err "Failed to enable $unit"; fi ;;
+                        9)  if systemctl disable "$unit"; then log "Disabled $unit"; else err "Failed to disable $unit"; fi ;;
+                        10) if systemctl enable --now "$unit"; then log "Enabled+started $unit"; else err "Failed"; fi ;;
+                        11) if systemctl disable --now "$unit"; then log "Disabled+stopped $unit"; else err "Failed"; fi ;;
+                        12) if confirm "Mask $unit? This will prevent all starts (manual & automatic)" && systemctl mask "$unit"; then log "Masked $unit"; else warn "Cancelled"; fi ;;
+                        13) if systemctl unmask "$unit"; then log "Unmasked $unit"; else err "Failed"; fi ;;
                         14) clear && systemctl status "$unit" 2>&1 | head -40 && echo "" && journalctl -u "$unit" -n 30 --no-pager --no-hostname 2>/dev/null | tail -30 ;;
                         15) systemctl cat "$unit" 2>/dev/null | head -80 ;;
                     esac
@@ -665,7 +665,7 @@ system_overview() {
     echo "  ${BOLD}Load:${NC}        $(cat /proc/loadavg 2>/dev/null)"
     echo ""
     # Failed units summary
-    if systemctl --failed --no-legend 2>/dev/null | grep -q .; then
+    if grep -q . <<< "$(systemctl --failed --no-legend 2>/dev/null)"; then
         warn "⚠ There are failed units! Check option 17."
     else
         log "All units healthy."
@@ -679,7 +679,7 @@ system_overview() {
 system_failed() {
     clear
     header "Failed Units — Troubleshooting"
-    if ! systemctl --failed --no-legend 2>/dev/null | grep -q .; then
+    if ! grep -q . <<< "$(systemctl --failed --no-legend 2>/dev/null)"; then
         log "No failed units. Everything is healthy."
         echo ""; read -r -p "Press Enter..."
         return
@@ -704,7 +704,7 @@ system_failed() {
             echo ""
             read -r -p "  Unit name: " funit
             systemctl reset-failed "$funit" 2>/dev/null || true
-            systemctl restart "$funit" 2>/dev/null && log "Restarted $funit" || err "Failed to restart"
+            if systemctl restart "$funit" 2>/dev/null; then log "Restarted $funit"; else err "Failed to restart"; fi
             ;;
     esac
     echo ""; read -r -p "Press Enter..."
@@ -812,11 +812,11 @@ user_services() {
         2)
             read -r -p "  Username: " ulinger
             if id "$ulinger" &>/dev/null; then
-                loginctl enable-linger "$ulinger" 2>/dev/null && log "Lingering enabled for $ulinger" || err "Failed"
+                if loginctl enable-linger "$ulinger" 2>/dev/null; then log "Lingering enabled for $ulinger"; else err "Failed"; fi
             fi
             ;;
         3)
-            read -r -p "  Switch to user (su - <user> first, then re-run this tool): " ux
+            read -r -p "  Switch to user (su - <user> first, then re-run this tool): " _
             info "Use: su - <username> -c 'systemctl --user list-units'"
             ;;
     esac
@@ -878,9 +878,9 @@ advanced_tmpfiles() {
             echo "  Config files in /etc/tmpfiles.d/ and /usr/lib/tmpfiles.d/:"
             find /etc/tmpfiles.d /usr/lib/tmpfiles.d -name "*.conf" 2>/dev/null | sort | sed 's/^/  /'
             ;;
-        2) systemd-tmpfiles --create 2>/dev/null && log "Tmpfiles created" || warn "Failed" ;;
-        3) systemd-tmpfiles --clean 2>/dev/null && log "Tmpfiles cleaned" || warn "Failed" ;;
-        4) systemd-tmpfiles --remove 2>/dev/null && log "Old files removed" || warn "Failed" ;;
+        2) if systemd-tmpfiles --create 2>/dev/null; then log "Tmpfiles created"; else warn "Failed"; fi ;;
+        3) if systemd-tmpfiles --clean 2>/dev/null; then log "Tmpfiles cleaned"; else warn "Failed"; fi ;;
+        4) if systemd-tmpfiles --remove 2>/dev/null; then log "Old files removed"; else warn "Failed"; fi ;;
     esac
     echo ""; read -r -p "Press Enter..."
 }
@@ -945,7 +945,7 @@ advanced_kernel() {
             fi
             ;;
         4)
-            grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null && log "GRUB config regenerated" || err "Failed"
+            if grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null; then log "GRUB config regenerated"; else err "Failed"; fi
             ;;
     esac
     echo ""; read -r -p "Press Enter..."

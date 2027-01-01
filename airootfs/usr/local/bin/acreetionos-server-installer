@@ -22,12 +22,8 @@ err()  { echo -e "${RED}[✗]${NC} $1"; }
 # --- Configuration (tweakable) ---
 DISK=""
 HOSTNAME="acreetion-server"
-TIMEZONE="UTC"
-LOCALE="en_US.UTF-8"
-KEYMAP="us"
 # --- Passwords generated at install time (nothing hardcoded) ---
 ROOT_PASSWORD=""
-USER_NAME="admin"
 USER_PASSWORD=""
 INSTALL_DIR="/mnt/install"
 EFI_SIZE="1024"  # MB for EFI partition
@@ -93,7 +89,7 @@ while IFS= read -r line; do
     [[ "${dev}" == "${ISO_DEVICE}" ]] && continue
     # Skip if it contains the ISO mount
     if mountpoint -q /run/archiso/bootmnt 2>/dev/null; then
-        if findmnt -n -o SOURCE /run/archiso/bootmnt 2>/dev/null | grep -q "${line}"; then
+        if grep -q "${line}" <<< "$(findmnt -n -o SOURCE /run/archiso/bootmnt 2>/dev/null)"; then
             continue
         fi
     fi
@@ -558,8 +554,8 @@ mkdir -p "${INSTALL_DIR}/usr/share/applications"
 mkdir -p "${INSTALL_DIR}/usr/local/share/acreetionos/providers"
 mkdir -p "${INSTALL_DIR}/usr/local/share/acreetionos/industries"
 cp /usr/share/applications/acreetionos-*.desktop "${INSTALL_DIR}/usr/share/applications/" 2>/dev/null || true
-cp -r /usr/local/share/acreetionos/providers/* "${INSTALL_DIR}/usr/local/share/acreetionos/providers/" 2>/dev/null || true
-cp -r /usr/local/share/acreetionos/industries/* "${INSTALL_DIR}/usr/local/share/acreetionos/industries/" 2>/dev/null || true
+cp -R /usr/local/share/acreetionos/providers/* "${INSTALL_DIR}/usr/local/share/acreetionos/providers/" 2>/dev/null || true
+cp -R /usr/local/share/acreetionos/industries/* "${INSTALL_DIR}/usr/local/share/acreetionos/industries/" 2>/dev/null || true
 cp /etc/systemd/system/acreetionos-firstboot.service "${INSTALL_DIR}/etc/systemd/system/" 2>/dev/null || true
 cp /etc/xdg/autostart/acreetionos-firstboot.desktop "${INSTALL_DIR}/etc/xdg/autostart/" 2>/dev/null || true
 cp /etc/xdg/autostart/acreetionos-welcome.desktop "${INSTALL_DIR}/etc/xdg/autostart/" 2>/dev/null || true
@@ -567,9 +563,9 @@ chmod 755 "${INSTALL_DIR}/usr/local/bin/acreetionos-"* 2>/dev/null || true
 
 # Deploy documentation to the installed system
 mkdir -p "${INSTALL_DIR}/usr/local/share/acreetionos"
-cp -r /usr/local/share/acreetionos/* "${INSTALL_DIR}/usr/local/share/acreetionos/" 2>/dev/null || true
+cp -R /usr/local/share/acreetionos/* "${INSTALL_DIR}/usr/local/share/acreetionos/" 2>/dev/null || true
 mkdir -p "${INSTALL_DIR}/docs"
-cp -r /home/natalie/Projects/acreetionos-server/docs/* "${INSTALL_DIR}/docs/" 2>/dev/null || true
+cp -R /home/natalie/Projects/acreetionos-server/docs/* "${INSTALL_DIR}/docs/" 2>/dev/null || true
 log "System scripts deployed."
 
 # Execute configuration in chroot — pass passwords as arguments

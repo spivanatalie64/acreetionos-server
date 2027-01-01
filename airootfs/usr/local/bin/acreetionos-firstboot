@@ -49,7 +49,7 @@ Do you want to KEEP the desktop GUI?
 You can change your mind later:
   strip:  sudo acreetionos-strip-gui
   add:    sudo acreetionos-install-gui" \
-        20 72 2>&1 >/dev/tty
+        20 72 >/dev/tty 2>&1
 }
 
 # Show the dialog
