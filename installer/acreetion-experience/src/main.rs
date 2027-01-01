@@ -284,6 +284,54 @@ fn build_installer_watch(app: &Application) {
 }
 
 // ==============================================================================
+// --install-watch --tty : text-mode installer screen (the live ISO)
+// ==============================================================================
+/// The live ISO installer is TTY-only: no X, no window manager, no GUI. This
+/// prints the banner and streams the installer journal to the console — the
+/// same information the GTK install-watch window shows.
+fn run_install_watch_tty() -> ! {
+    println!();
+    println!("  Acreetion Experience — Installing AcreetionOS Server");
+    println!("  unattended auto-install — the machine reboots by itself when this finishes");
+    println!();
+    println!("  Installer log:");
+    println!();
+
+    // Same source as the GTK view: the installer service's journal. `status()`
+    // inherits stdout so lines land on the console as they arrive.
+    if let Ok(status) = Command::new("journalctl")
+        .args([
+            "-fu",
+            INSTALLER_UNIT,
+            "--no-hostname",
+            "-o",
+            "short-iso",
+            "-n",
+            "200",
+        ])
+        .stderr(Stdio::null())
+        .status()
+    {
+        let _ = status;
+    }
+
+    // journalctl gone or missing: keep tailing the log the launcher tees.
+    let mut offset = 0usize;
+    loop {
+        if let Ok(data) = std::fs::read("/root/calamares.log") {
+            if data.len() > offset {
+                use std::io::Write as _;
+                let mut out = std::io::stdout().lock();
+                let _ = out.write_all(&data[offset..]);
+                let _ = out.flush();
+                offset = data.len();
+            }
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+}
+
+// ==============================================================================
 // --onboarding : first boot of the installed system
 // ==============================================================================
 fn build_onboarding(app: &Application) {
@@ -592,6 +640,14 @@ fn current_timezone_or_date() -> String {
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let install_watch = args.iter().any(|a| a == "--install-watch");
+    let force_tty = args.iter().any(|a| a == "--tty");
+    // The live installer runs on a plain console (no DISPLAY) -> text mode.
+    // --tty forces it (the test suite uses that inside X).
+    let no_display = std::env::var_os("DISPLAY").is_none()
+        && std::env::var_os("WAYLAND_DISPLAY").is_none();
+    if install_watch && (force_tty || no_display) {
+        run_install_watch_tty();
+    }
 
     let app = Application::builder().application_id(APP_ID).build();
     app.connect_activate(move |app| {

@@ -1,49 +1,9 @@
 #!/usr/bin/env bash
 # Live ISO installer screen on tty1 (the getty autologin's login shell).
 #
-# Starts the Acreetion Experience install watch — a GTK4 window (Rust, see
-# installer/acreetion-experience) that streams the unattended installer's
-# journal — inside a minimal X session (openbox WM).
-#
-# If X can't start (serial console, no GPU driver) it falls back to a plain
-# text banner + journal tail on tty1; the install itself never depends on
-# the screen.
+# TTY-only installer — no X, no window manager, no GUI on the live image.
+# The Acreetion Experience app renders the install watch as text right here
+# on the console: banner + the live journal of the installer service.
 set -euo pipefail
 
-if [[ -n "${DISPLAY:-}" ]]; then
-    # Already inside X — run the GTK view directly.
-    exec /usr/local/bin/acreetion-experience --install-watch
-fi
-
-if command -v startx >/dev/null 2>&1 && command -v openbox >/dev/null 2>&1; then
-    if startx /usr/local/bin/acreetionos-experience-session install-watch -- :0 vt1 \
-            >/root/.acreetionos-startx.log 2>&1; then
-        exit 0
-    fi
-    clear
-    echo "Graphical installer screen failed to start (see /root/.acreetionos-startx.log) — text view follows."
-    sleep 2
-fi
-
-clear
-echo ""
-echo "  ╔══════════════════════════════════════════════════════════╗"
-echo "  ║        Acreetion Experience — Installing AcreetionOS   ║"
-echo "  ║                                                         ║"
-echo "  ║  The system is being automatically installed to disk.   ║"
-echo "  ║  This will take 5-15 minutes depending on your system.  ║"
-echo "  ║                                                         ║"
-echo "  ║  The system will reboot automatically when complete.    ║"
-echo "  ║  Credentials are displayed at the end of installation.    ║"
-echo "  ║                                                         ║"
-echo "  ║  Installer log:                                         ║"
-echo "  ╚══════════════════════════════════════════════════════════╝"
-echo ""
-
-# Wait for the installer service to start
-sleep 3
-
-# Follow the installer log
-journalctl -fu acreetionos-server-installer.service --no-hostname -o short-iso 2>/dev/null || \
-  tail -f /var/log/acreetionos-installer.log 2>/dev/null || \
-  (echo "Waiting for installer to begin..." && sleep 3600)
+exec /usr/local/bin/acreetion-experience --install-watch --tty

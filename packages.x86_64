@@ -138,8 +138,9 @@ accountsservice
 # What also dropped out on purpose: xed, gnome-system-monitor,
 # webapp-manager, fastfetch, pamac-gtk3, mate-icon-theme-faenza. A server's
 # desktop is for administrating the box, not a second workstation.
-# gnome-terminal is the terminal: the live installer screen shows the
-# install log in one (WM + gnome-terminal, see acreetionos-server-display).
+# gnome-terminal is the desktop terminal. The live installer screen is text
+# on tty1 (acreetionos-server-display execs acreetion-experience
+# --install-watch --tty) — no terminal emulator involved there.
 cinnamon
 gnome-terminal
 gnome-keyring
