@@ -16,7 +16,7 @@
 #   - on a tty with no display server Calamares still has to run: Qt's
 #     offscreen platform gives it a window nobody sees.
 #
-# Calamares does the partitioning (acreetionos-storage module), unpacking,
+# Calamares does the partitioning (local `partition` module), unpacking,
 # fstab, initramfs, bootloader and the chroot config; see
 # /etc/calamares/settings.conf for the job sequence.
 # ==============================================================================
