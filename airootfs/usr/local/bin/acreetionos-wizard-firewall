@@ -2,7 +2,7 @@
 # AcreetionOS Server — Firewall Wizard
 # Interactive nftables rule management with presets.
 set -euo pipefail
-RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; BLUE='\033[0;34m'; CYAN='\033[0;36m'; NC='\033[0m'; BOLD='\033[1m'
+GREEN='\033[0;32m'; YELLOW='\033[1;33m'; CYAN='\033[0;36m'; NC='\033[0m'; BOLD='\033[1m'
 [[ $EUID -ne 0 ]] && exec sudo "$0" "$@"
 
 CONFIG="/etc/nftables/acreetionos-server.conf"
@@ -23,7 +23,7 @@ while true; do
     if [[ -z "$current" ]]; then
         echo "    (none — only SSH is open)"
     else
-        echo "$current" | sed 's/^/    /'
+        while IFS= read -r l; do echo "    $l"; done <<< "$current"
     fi
     echo ""
     echo "  1)  Apply SSH-only (default deny)"
@@ -99,7 +99,7 @@ NFTEOF2
             systemctl stop nftables.service 2>/dev/null || true
             echo -e "${YELLOW}[!]${NC} nftables stopped and disabled"
             echo "  WARNING: Your server is now unprotected." ;;
-        b|B) return ;;
+        b|B) exit 0 ;;
     esac
     echo ""; read -r -p "Press Enter..."
 done

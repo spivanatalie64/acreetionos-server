@@ -2,7 +2,7 @@
 # AcreetionOS Server — Network Configuration Wizard
 # Static IP, bridges, VLANs, bonds via NetworkManager.
 set -euo pipefail
-RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; BLUE='\033[0;34m'; CYAN='\033[0;36m'; NC='\033[0m'; BOLD='\033[1m'
+GREEN='\033[0;32m'; CYAN='\033[0;36m'; NC='\033[0m'; BOLD='\033[1m'
 [[ $EUID -ne 0 ]] && exec sudo "$0" "$@"
 
 while true; do
@@ -81,7 +81,7 @@ while true; do
         8)
             read -r -p "  Host to ping: " phost
             ping -c 4 "${phost:-8.8.8.8}" 2>/dev/null | tail -3 || echo "  Ping failed." ;;
-        b|B) return ;;
+        b|B) exit 0 ;;
     esac
     echo ""; read -r -p "Press Enter..."
 done

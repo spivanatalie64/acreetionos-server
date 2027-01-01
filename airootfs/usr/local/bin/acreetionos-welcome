@@ -6,7 +6,6 @@
 # ==============================================================================
 
 MARKER="/etc/acreetionos-welcome-done"
-USER_HOME="${HOME:-/home/$(whoami 2>/dev/null || echo admin)}"
 
 # Only run once
 if [[ -f "${MARKER}" ]]; then
@@ -14,8 +13,6 @@ if [[ -f "${MARKER}" ]]; then
 fi
 
 # Read the docs
-MISSION_FILE="/usr/local/share/acreetionos/MISSION.txt"
-TOOLS_FILE="/usr/local/share/acreetionos/TOOLS.txt"
 
 cat > /tmp/acreetionos-welcome.txt << 'WELCOMEEOF'
 ╔══════════════════════════════════════════════════════════════════════╗
