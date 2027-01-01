@@ -195,5 +195,15 @@ kill "${APP_PID}" 2>/dev/null || true
 APP_PID=""
 echo "PASS: install-watch flow"
 
+# ==============================================================================
+# 3. --install-watch --tty (the live ISO installer is TTY-only, no GUI)
+# ==============================================================================
+TTY_OUT="$(timeout 3 /usr/local/bin/acreetion-experience --install-watch --tty 2>&1 || true)"
+grep -q "Acreetion Experience — Installing AcreetionOS Server" <<<"${TTY_OUT}" \
+    || fail "tty install-watch header missing"
+grep -q "Starting Calamares (unattended)" <<<"${TTY_OUT}" \
+    || fail "tty install-watch did not stream the journal lines"
+echo "PASS: tty install-watch flow"
+
 echo "All GUI tests passed. Screenshots in ${OUT}:"
 ls -1 "${OUT}"

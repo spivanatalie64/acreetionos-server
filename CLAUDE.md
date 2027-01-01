@@ -91,13 +91,14 @@ Six dedicated users with group-based permissions — use the right user:
 - `usr/local/bin/acreetionos-server-installer` — unattended Calamares launcher
 - `usr/local/bin/acreetionos-server-config` — chroot config step (server config)
 - `etc/calamares/` — unattended Calamares profile (settings, modules, branding)
-- `usr/local/bin/acreetionos-server-display` — tty1 launcher: starts the
-  Acreetion Experience GTK4 install-watch (`acreetion-experience --install-watch`)
-  in a minimal X session (openbox + `acreetionos-experience-session`), which
-  streams the installer journal; falls back to the text banner + journal tail
-  on tty1 if X can't start
-- `installer/acreetion-experience/` — Rust + GTK4 crate: `--install-watch`
-  (live installer screen) and `--onboarding` (first-boot setup)
+- `usr/local/bin/acreetionos-server-display` — tty1 launcher for the
+  **TTY-only installer**: runs `acreetion-experience --install-watch --tty`,
+  which prints the banner and streams the installer journal on the console.
+  No X / WM / GUI on the live image.
+- `installer/acreetion-experience/` — Rust crate: `--install-watch --tty`
+  (live installer screen, text — no GUI), `--install-watch` with a display
+  (optional GTK log window, used by the GUI test) and `--onboarding`
+  (first-boot GTK setup)
 - `etc/systemd/system/acreetionos-server-installer.service` — triggers installer
 - `etc/systemd/system/getty@tty1.service.d/autologin.conf` — root autologin
 
