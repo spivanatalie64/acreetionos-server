@@ -1,0 +1,1 @@
+Why: asked for first-boot autologin + no password on first boot + a Fedora-like onboarding. The firstboot service already runs on tty1 as root before lightdm, so it needs no getty autologin hack — extended it into an initial-setup flow (credentials, passwords, hostname, timezone, keep/strip) and raised the 120s service timeout that would have cut the wizard off.

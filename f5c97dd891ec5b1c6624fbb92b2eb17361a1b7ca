@@ -1,0 +1,3 @@
+Why: personal/calamares 3.3.8-1 links libkpmcore.so.13 (SOVERSION 13 = KPMCore 26.08) while the repo's kpmcore package moved to 26.12 / libkpmcore.so.14. Can't pin the old repo package (only current is in the repo), so build the matching upstream KPMCore at build time and stage libkpmcore.so.13 into airootfs before mkarchiso packs it.
+
+Verified: script runs end to end in an archlinux:latest container (minimal Arch build deps, ~1-2 min compile), and calamares 3.3.8 on this laptop starts and completes an offscreen probe with the resulting library via LD_LIBRARY_PATH. Not verified: an ISO build (needs extra-cmake-modules locally; staged files are gitignored and land in airootfs/usr/lib).

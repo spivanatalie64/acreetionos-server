@@ -1,0 +1,1 @@
+Why: wanted the installation watchable — boot into a WM with gnome-terminal instead of raw console text. startx from the existing tty1 autologin display script; fallback to text if X can't start so headless/serial still works.
