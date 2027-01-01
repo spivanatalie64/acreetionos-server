@@ -86,6 +86,11 @@ rsync
 # plugins/headers on top of the staged library.
 ################################################################################
 calamares
+# Runtime dep the calamares package metadata doesn't declare: calamares links
+# libyaml-cpp.so.0.9 directly and the ISO died with "error while loading
+# shared libraries: libyaml-cpp.so.0.9" without it. (Same pattern as kpmcore
+# — the package's Depends list is incomplete.)
+yaml-cpp
 
 # AUDIO — full desktop audio stack
 ################################################################################
