@@ -1,0 +1,1 @@
+Why: TCG/KVM VM tests of build 9 showed the installer stuck after 'Waiting for system to initialize...'; disk.qcow2 stayed 196KB. systemctl is-system-running --wait from inside the oneshot service deadlocks (waits for the boot transaction that includes itself). Old pacstrap script had the same line.
