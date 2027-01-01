@@ -215,7 +215,7 @@ volumes:
                 rm -rf "${STACK_DIR:?}/${rname:?}"
                 echo -e "${YELLOW}[!]${NC} Stack '$rname' removed (data volumes preserved if external)."
             fi ;;
-        b|B) return ;;
+        b|B) exit 0 ;;
     esac
     echo ""; read -r -p "Press Enter..."
 done

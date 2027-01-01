@@ -7,6 +7,7 @@
 set -euo pipefail
 
 GREEN='\033[0;32m'; CYAN='\033[0;36m'; NC='\033[0m'; BOLD='\033[1m'
+log() { echo -e "${GREEN}[✓]${NC} $1"; }
 
 PROV_FILE="/usr/local/share/acreetionos/providers/providers.tsv"
 IND_FILE="/usr/local/share/acreetionos/industries/industries.tsv"
@@ -18,27 +19,22 @@ CURRENT_INDUSTRY=""
 
 # ── Parse provider data ──
 list_providers_by_tier() {
-    local tier="$1"
-    grep -v '^#' "$PROV_FILE" | grep -v '^$' | grep "\b$tier\b" | sort -t'|' -k3
+    local tier_re="$1"
+    awk -F'\t' -v re="^(${tier_re})\$" '!/^#/ && NF && $3 ~ re' "$PROV_FILE" | sort -t$'\t' -k2
 }
 
 list_all_providers() {
-    grep -v '^#' "$PROV_FILE" | grep -v '^$' | sort -t'|' -k3
+    awk -F'\t' '!/^#/ && NF' "$PROV_FILE" | sort -t$'\t' -k2
 }
 
 list_industries() {
-    grep -v '^#' "$IND_FILE" | grep -v '^$' | sort
+    awk -F'\t' '!/^#/ && NF' "$IND_FILE" | sort
 }
 
 get_provider_field() {
     local code="$1" field="$2"
     # field: 1=code, 2=name, 3=tier, 4=virt, 5=iface, 6=cloud_init, 7=kernel_mods, 8=notes, 9=url
-    grep "^${code}[[:space:]]" "$PROV_FILE" | head -1 | awk -F'  +' -v f="$field" '{
-        split($0, a, "\t")
-        # Use tab as separator in actual file
-    }' 2>/dev/null || true
-    # Simpler approach
-    grep "^${code}[[:space:]]" "$PROV_FILE" | head -1
+    awk -F'\t' -v c="$code" -v f="$field" '$1 == c {print $f; exit}' "$PROV_FILE"
 }
 
 # ── Generate cloud-init ──
@@ -47,6 +43,17 @@ generate_cloud_init() {
     local ind_code="$6" ind_name="$7" ind_pkgs="$8" ind_services="$9" ind_notes="${10}"
 
     local hostname="${prov_code:-acreetion}-server"
+
+    # One YAML list item per package. A single item like
+    # "nginx-mainline apache php-fpm" is one bogus package name to cloud-init,
+    # so the industry's packages never installed correctly.
+    local ind_pkgs_yaml=""
+    local -a _ind_pkgs=()
+    read -ra _ind_pkgs <<< "${ind_pkgs:-curl wget git}"
+    local pkg
+    for pkg in "${_ind_pkgs[@]}"; do
+        ind_pkgs_yaml+="  - ${pkg}"$'\n'
+    done
 
     mkdir -p "$OUTPUT_DIR/${prov_code}-${ind_code}"
 
@@ -84,7 +91,7 @@ packages:
   - openssh
   - docker
   - docker-compose
-  - ${ind_pkgs:-curl wget git}
+${ind_pkgs_yaml}
 
 write_files:
   - path: /etc/nftables/acreetionos-server.conf
@@ -119,7 +126,8 @@ runcmd:
   - ${ind_services:+for svc in ${ind_services}; do systemctl enable --now \$svc 2>/dev/null || true; done}
   - nft -f /etc/nftables/acreetionos-server.conf
   - systemctl enable nftables.service || true
-  - echo "AcreetionOS Server deployed: ${prov_name} / ${ind_name}" > /etc/acreetionos-deployment
+  - |-
+    echo "AcreetionOS Server deployed: ${prov_name} / ${ind_name}" > /etc/acreetionos-deployment
 CLOUDEOF
 
     # Deployment info
@@ -194,7 +202,7 @@ while true; do
         5) providers=$(list_providers_by_tier "apac") ;;
         6) providers=$(list_providers_by_tier "europe") ;;
         7) providers=$(list_providers_by_tier "americas") ;;
-        8) providers=$(list_providers_by_tier "africa\|middleeast") ;;
+        8) providers=$(list_providers_by_tier "africa|middleeast") ;;
         9)
             read -r -p "  Search term: " query
             providers=$(list_all_providers | grep -i "$query") ;;
@@ -220,15 +228,12 @@ while true; do
 
     i=0
     declare -a PROV_CODES PROV_NAMES
-    while IFS= read -r line; do
+    while IFS=$'\t' read -r code name _rest; do
         i=$((i+1))
-        code=$(echo "$line" | awk '{print $1}')
-        name=$(echo "$line" | awk '{$1=""; print $0}' | sed 's/^ *//' | cut -d' ' -f1-4)
-        tier=$(echo "$line" | awk '{print $3}')
         printf "  ${CYAN}%2d)${NC} %-20s %s\n" "$i" "$code" "$name"
         PROV_CODES[i]="$code"
         PROV_NAMES[i]="$name"
-    done < <(echo "$providers")
+    done < <(printf '%s\n' "$providers")
     echo ""
     echo "  b)  Back to regions"
     echo ""
@@ -252,13 +257,13 @@ while true; do
     declare -a IND_CODES IND_NAMES
     while IFS=$'\t' read -r code name desc pkgs svcs notes; do
         j=$((j+1))
-        printf "  ${CYAN}%2d)${NC} %-20s %s\n" "$j" "$(echo "$name" | tr -d '"')" "$(echo "$desc" | tr -d '"')"
+        printf "  ${CYAN}%2d)${NC} %-20s %s\n" "$j" "$name" "$desc"
         IND_CODES[j]="$code"
-        IND_NAMES[j]="$(echo "$name" | tr -d '"')"
-        IND_PKGS[j]="$(echo "$pkgs" | tr -d '"')"
-        IND_SVCS[j]="$(echo "$svcs" | tr -d '"')"
-        IND_NOTES[j]="$(echo "$notes" | tr -d '"')"
-    done < <(grep -v '^#' "$IND_FILE" | grep -v '^$')
+        IND_NAMES[j]="$name"
+        IND_PKGS[j]="$pkgs"
+        IND_SVCS[j]="$svcs"
+        IND_NOTES[j]="$notes"
+    done < <(awk -F'\t' '!/^#/ && NF' "$IND_FILE")
     echo ""
     echo "  b)  Back to providers"
     echo ""
@@ -272,13 +277,9 @@ while true; do
     CURRENT_INDUSTRY_NAME="${IND_NAMES[$ind_choice]}"
 
     # ── Get provider details from file ──
-    prov_line=$(grep "^${CURRENT_PROVIDER}[[:space:]]" "$PROV_FILE" | head -1)
-    prov_name=$(echo "$prov_line" | awk '{$1=""; print $0}' | cut -d' ' -f1-4)
-    prov_virt=$(echo "$prov_line" | awk '{print $4}')
-    prov_iface=$(echo "$prov_line" | awk '{print $5}')
-    prov_cinit=$(echo "$prov_line" | awk '{print $6}')
-    prov_kmods=$(echo "$prov_line" | awk '{print $7}')
-    prov_url=$(echo "$prov_line" | grep -oP 'https?://[^ ]+' || echo "")
+    # TSV: code, name, tier, virt, iface, cloud_init, kernel_mods, notes, url
+    prov_line=$(awk -F'\t' -v c="$CURRENT_PROVIDER" '$1 == c {print; exit}' "$PROV_FILE")
+    IFS=$'\t' read -r _ prov_name _ prov_virt prov_iface prov_cinit prov_kmods _ prov_url <<< "$prov_line"
 
     # ── Generate the profile ──
     generate_cloud_init \

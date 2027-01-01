@@ -52,10 +52,15 @@ while true; do
             rpaths="${rpaths:-/home /etc /var/lib}"
             [[ -z "$rrepo" ]] && continue
             restic -r "$rrepo" init 2>/dev/null || true
-            echo "BACKUP_TOOL=restic" > /etc/acreetionos-backup.conf
-            echo "BACKUP_DEST=$rrepo" >> /etc/acreetionos-backup.conf
-            echo "BACKUP_PATHS=$rpaths" >> /etc/acreetionos-backup.conf
-            echo "RESTIC_PASSWORD=$rpass" >> /etc/acreetionos-backup.conf
+            # %q shell-quotes the value. Unquoted spaces in BACKUP_PATHS
+            # (e.g. /home /etc /var/lib) make `source` try to execute /etc on
+            # the next read and exit 126 before the backup ever runs.
+            {
+                printf 'BACKUP_TOOL=%q\n' "restic"
+                printf 'BACKUP_DEST=%q\n' "$rrepo"
+                printf 'BACKUP_PATHS=%q\n' "$rpaths"
+                printf 'RESTIC_PASSWORD=%q\n' "$rpass"
+            } > /etc/acreetionos-backup.conf
             chmod 600 /etc/acreetionos-backup.conf
             echo -e "${GREEN}[✓]${NC} restic configured for $rrepo" ;;
         2)
@@ -64,14 +69,16 @@ while true; do
             bpaths="${bpaths:-/home /etc /var/lib}"
             [[ -z "$brepo" ]] && continue
             borg init --encryption=repokey "$brepo" 2>/dev/null || true
-            echo "BACKUP_TOOL=borg" > /etc/acreetionos-backup.conf
-            echo "BACKUP_DEST=$brepo" >> /etc/acreetionos-backup.conf
-            echo "BACKUP_PATHS=$bpaths" >> /etc/acreetionos-backup.conf
+            {
+                printf 'BACKUP_TOOL=%q\n' "borg"
+                printf 'BACKUP_DEST=%q\n' "$brepo"
+                printf 'BACKUP_PATHS=%q\n' "$bpaths"
+            } > /etc/acreetionos-backup.conf
             chmod 600 /etc/acreetionos-backup.conf
             echo -e "${GREEN}[✓]${NC} borg configured for $brepo" ;;
         3)
             if command -v timeshift &>/dev/null; then
-                echo "BACKUP_TOOL=timeshift" > /etc/acreetionos-backup.conf
+                printf 'BACKUP_TOOL=%q\n' "timeshift" > /etc/acreetionos-backup.conf
                 timeshift --create --comments "initial" 2>/dev/null || true
                 echo -e "${GREEN}[✓]${NC} timeshift configured. First snapshot created."
             else
@@ -87,17 +94,25 @@ while true; do
             if [[ -f /etc/acreetionos-backup.conf ]]; then
                 # shellcheck source=/dev/null
                 source /etc/acreetionos-backup.conf
+                rc=0
                 case "$BACKUP_TOOL" in
                     restic)
                         read -ra _bp <<< "$BACKUP_PATHS"
                         restic -r "$BACKUP_DEST" backup "${_bp[@]}" --password-fallback="$RESTIC_PASSWORD" 2>/dev/null || \
-                        RESTIC_PASSWORD="$RESTIC_PASSWORD" restic -r "$BACKUP_DEST" backup "${_bp[@]}" 2>/dev/null || true ;;
+                        RESTIC_PASSWORD="$RESTIC_PASSWORD" restic -r "$BACKUP_DEST" backup "${_bp[@]}" 2>/dev/null || rc=$?
+                        ;;
                     borg)
                         read -ra _bp <<< "$BACKUP_PATHS"
-                        borg create "$BACKUP_DEST::$(date +%Y%m%d-%H%M%S)" "${_bp[@]}" 2>/dev/null || true ;;
-                    timeshift) timeshift --create --comments "manual" 2>/dev/null || true ;;
+                        borg create "$BACKUP_DEST::$(date +%Y%m%d-%H%M%S)" "${_bp[@]}" 2>/dev/null || rc=$?
+                        ;;
+                    timeshift) timeshift --create --comments "manual" 2>/dev/null || rc=$? ;;
+                    *) echo "  No backup tool configured."; rc=1 ;;
                 esac
-                echo -e "${GREEN}[✓]${NC} Backup completed."
+                if [[ $rc -eq 0 ]]; then
+                    echo -e "${GREEN}[✓]${NC} Backup completed."
+                else
+                    echo -e "${YELLOW}[!]${NC} Backup failed." >&2
+                fi
             else
                 echo "  No backup configured. Set one up first."
             fi ;;
@@ -128,8 +143,11 @@ while true; do
                         read -r -p "  Snapshot ID to restore: " rsid
                         read -r -p "  Target directory [/]: " rtdir
                         rtdir="${rtdir:-/}"
-                        restic -r "$BACKUP_DEST" restore "$rsid" --target "$rtdir" 2>/dev/null || true
-                        echo -e "${GREEN}[✓]${NC} Restored snapshot $rsid to $rtdir"
+                        if restic -r "$BACKUP_DEST" restore "$rsid" --target "$rtdir" 2>/dev/null; then
+                            echo -e "${GREEN}[✓]${NC} Restored snapshot $rsid to $rtdir"
+                        else
+                            echo -e "${YELLOW}[!]${NC} Restore failed." >&2
+                        fi
                     fi ;;
                 2)
                     # shellcheck source=/dev/null
@@ -139,15 +157,20 @@ while true; do
                         read -r -p "  Archive name to extract: " baname
                         read -r -p "  Target directory [/]: " btdir
                         btdir="${btdir:-/}"
-                        borg extract "$BACKUP_DEST::$baname" 2>/dev/null || true
-                        echo -e "${GREEN}[✓]${NC} Extracted $baname"
+                        # borg extract writes into cwd; run it inside the chosen
+                        # dir so btdir actually controls the restore destination.
+                        if ( cd "$btdir" && borg extract "$BACKUP_DEST::$baname" ); then
+                            echo -e "${GREEN}[✓]${NC} Extracted $baname to $btdir"
+                        else
+                            echo -e "${YELLOW}[!]${NC} Restore failed (could not enter $btdir or extract $baname)." >&2
+                        fi
                     fi ;;
                 3)
                     timeshift --list 2>/dev/null | head -10
                     read -r -p "  Snapshot tag to restore: " tstag
                     timeshift --restore --snapshot-device "$tstag" 2>/dev/null || true ;;
             esac ;;
-        b|B) return ;;
+        b|B) exit 0 ;;
     esac
     echo ""; read -r -p "Press Enter..."
 done

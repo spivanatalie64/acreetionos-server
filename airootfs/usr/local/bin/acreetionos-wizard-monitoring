@@ -113,7 +113,7 @@ EOF
             echo "  Prometheus data directory: /var/lib/prometheus/"
             echo "  Grafana data directory:    /var/lib/grafana/"
             echo "  Netdata config:            /etc/netdata/" ;;
-        b|B) return ;;
+        b|B) exit 0 ;;
     esac
     echo ""; read -r -p "Press Enter..."
 done

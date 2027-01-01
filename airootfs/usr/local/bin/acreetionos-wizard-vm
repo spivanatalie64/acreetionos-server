@@ -88,7 +88,7 @@ while true; do
             virsh pool-create-as "$poolname" dir --target "$poolpath" 2>/dev/null || true
             virsh pool-autostart "$poolname" 2>/dev/null || true
             echo -e "${GREEN}[✓]${NC} Storage pool '$poolname' -> $poolpath" ;;
-        b|B) return ;;
+        b|B) exit 0 ;;
     esac
     echo ""; read -r -p "Press Enter..."
 done

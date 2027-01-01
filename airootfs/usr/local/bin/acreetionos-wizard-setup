@@ -120,7 +120,7 @@ while true; do
                 grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null || true
                 reboot
             fi ;;
-        b|B) return ;;
+        b|B) exit 0 ;;
     esac
     echo ""; read -r -p "Press Enter..."
 done

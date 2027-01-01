@@ -9,6 +9,15 @@ MYSQL_OK=false; PGSQL_OK=false
 [[ -d /var/lib/mysql/mysql ]] && MYSQL_OK=true
 [[ -f /var/lib/postgres/data/PG_VERSION ]] && PGSQL_OK=true
 
+# Generated passwords go where the installer keeps its credentials, root-only.
+append_cred() {
+    if [[ ! -f /root/.credentials.txt ]]; then
+        ( umask 077 && : > /root/.credentials.txt )
+    fi
+    chmod 600 /root/.credentials.txt
+    printf '%s\n' "$1" >> /root/.credentials.txt
+}
+
 while true; do
     clear
     echo -e "${CYAN}╔══════════════════════════════════════════════════════════════╗${NC}"
@@ -40,19 +49,30 @@ while true; do
                 mysql_install_db --user=mysql --basedir=/usr --datadir=/var/lib/mysql 2>/dev/null
                 systemctl enable --now mariadb.service 2>/dev/null || true
                 echo -e "${GREEN}[✓]${NC} MariaDB initialized and started."
-                # Set default root password
-                mysqladmin -u root password "dbadmin" 2>/dev/null || true
-                echo "  MariaDB root password set to: dbadmin (change immediately)"
+                # Random per-install password. The old hardcoded "dbadmin"
+                # was published in this repo (CWE-798).
+                mrootpw=$(openssl rand -hex 16)
+                if mysqladmin -u root password "$mrootpw" 2>/dev/null; then
+                    append_cred "MariaDB root password: $mrootpw"
+                    echo -e "${GREEN}[✓]${NC} MariaDB root password set (saved to /root/.credentials.txt)."
+                else
+                    echo -e "${YELLOW}[!]${NC} Failed to set MariaDB root password."
+                fi
             fi ;;
         2)
             if $PGSQL_OK; then echo "  PostgreSQL already initialized."; else
                 mkdir -p /var/lib/postgres/data
                 chown postgres:postgres /var/lib/postgres/data
-                su - postgres -c "initdb -D /var/lib/postgres/data --locale en_US.UTF-8" 2>/dev/null
+                su - postgres -c "initdb -D /var/lib/postgres/data --locale en_US.UTF-8 --auth-local=peer --auth-host=scram-sha-256" 2>/dev/null
                 systemctl enable --now postgresql.service 2>/dev/null || true
                 echo -e "${GREEN}[✓]${NC} PostgreSQL initialized and started."
-                su - postgres -c "psql -c \"ALTER USER postgres PASSWORD 'dbadmin';\"" 2>/dev/null || true
-                echo "  PostgreSQL postgres password set to: dbadmin (change immediately)"
+                pgpw=$(openssl rand -hex 16)
+                if su - postgres -c "psql -c \"ALTER USER postgres PASSWORD '$pgpw';\"" 2>/dev/null; then
+                    append_cred "PostgreSQL postgres password: $pgpw"
+                    echo -e "${GREEN}[✓]${NC} PostgreSQL postgres password set (saved to /root/.credentials.txt)."
+                else
+                    echo -e "${YELLOW}[!]${NC} Failed to set PostgreSQL postgres password."
+                fi
             fi ;;
         3)
             if ! $MYSQL_OK; then echo "  Initialize MariaDB first (option 1)."; else
@@ -124,7 +144,7 @@ while true; do
                 1) mysql -u root < "$sqlfile" 2>/dev/null && echo -e "${GREEN}[✓]${NC} Imported to MariaDB" ;;
                 2) su - postgres -c "psql -f \"$sqlfile\"" 2>/dev/null && echo -e "${GREEN}[✓]${NC} Imported to PostgreSQL" ;;
             esac ;;
-        b|B) return ;;
+        b|B) exit 0 ;;
     esac
     echo ""; read -r -p "Press Enter..."
 done
