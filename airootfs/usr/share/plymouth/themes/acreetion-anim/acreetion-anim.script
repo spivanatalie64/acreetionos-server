@@ -6,9 +6,10 @@
 #   flare-hot.png       bright plume for the loop shimmer
 #   glow.png            radial gradient at the eye, breathes after ignition
 #
-# All sprites are cover-scaled once at load, the same way the static theme
-# scales its background, so the theme stays correct on panels that are not
-# 16:9. On a 16:9 console the scale is 1.0 and everything is a straight blit.
+# All sprites are contain-scaled once at load (Math.Min), the same way the
+# static theme now scales its background, so the whole logo fits on panels
+# that are not 16:9 instead of being cropped. On a 16:9 console the scale
+# is 1.0 and everything is a straight blit.
 
 Window.SetBackgroundTopColor(0, 0, 0);
 Window.SetBackgroundBottomColor(0, 0, 0);
