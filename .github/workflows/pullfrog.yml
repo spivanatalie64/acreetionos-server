@@ -40,6 +40,11 @@ jobs:
         with:
           prompt: ${{ inputs.prompt }}
         env:
+          # Standalone path, documented in the action's token.ts: an external GH_TOKEN
+          # makes it use the job token instead of minting one through Pullfrog's app
+          # installation (which is not installed on this repo). Only works for manual
+          # dispatches; the server-driven automations still need the GitHub App.
+          GH_TOKEN: ${{ github.token }}
           # Only the provider keys this repo actually holds. Anthropic/OpenAI/Google/etc.
           # lines from the upstream template are left out until those secrets exist.
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
