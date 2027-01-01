@@ -1,0 +1,1 @@
+Why: otherwise the reboot loop reinstalls forever instead of booting the installed system.
