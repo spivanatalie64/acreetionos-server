@@ -23,9 +23,9 @@ on:
         default: openrouter/openrouter/free
         description: Model slug (free models only), e.g. openrouter/openrouter/free
 
-# contents: read at the workflow level. With the Pullfrog app installed the action
-# mints its own scoped token via OIDC; on the standalone GH_TOKEN path below it gets
-# this job token instead, so it can read but not comment or push until this is raised.
+# contents: read at the workflow level — the action mints its own scoped tokens via
+# OIDC through the Pullfrog app installation, so nothing here needs a write token
+# handed to it directly.
 permissions:
   contents: read
 
@@ -48,11 +48,10 @@ jobs:
           prompt: ${{ inputs.prompt }}
           model: ${{ inputs.model }}
         env:
-          # Standalone path, documented in the action's token.ts: an external GH_TOKEN
-          # makes it use the job token instead of minting one through Pullfrog's app
-          # installation (which is not installed on this repo). Only works for manual
-          # dispatches; the server-driven automations still need the GitHub App.
-          GH_TOKEN: ${{ github.token }}
+          # No GH_TOKEN here on purpose. An external GH_TOKEN overrides the app's own
+          # tokens, which turns every run into a read-only job-token run — a review
+          # the server dispatches could not be posted. Tokens come from the app
+          # installation via OIDC (id-token: write above).
           # Free models only — the repo is on OpenRouter's free router (`openrouter/free`),
           # so the OpenRouter key is the only provider credential wired. DeepSeek and
           # DeepInfra keys from the June attempt are deliberately not passed through:
