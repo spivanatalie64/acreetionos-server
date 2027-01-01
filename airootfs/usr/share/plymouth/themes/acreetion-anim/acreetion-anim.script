@@ -39,7 +39,7 @@ screen_w = Window.GetWidth();
 screen_h = Window.GetHeight();
 img_w = base.image.GetWidth();
 img_h = base.image.GetHeight();
-scale = Math.Max(screen_w / img_w, screen_h / img_h);
+scale = Math.Min(screen_w / img_w, screen_h / img_h);
 
 base.scaled = base.image.Scale(Math.Int(img_w * scale), Math.Int(img_h * scale));
 base.sprite = Sprite(base.scaled);

@@ -9,10 +9,11 @@ screen_height = Window.GetHeight();
 image_width = background_image.GetWidth();
 image_height = background_image.GetHeight();
 
-# Calculate scaling to cover the entire screen while maintaining aspect ratio
+# Fit the whole logo on screen while maintaining aspect ratio (contain).
+# Cover-scaling (Math.Max) cropped the logo on non-16:9 panels.
 scale_width = screen_width / image_width;
 scale_height = screen_height / image_height;
-scale = Math.Max(scale_width, scale_height);
+scale = Math.Min(scale_width, scale_height);
 
 # Scale the image
 resized_background_image = background_image.Scale(image_width * scale, image_height * scale);
