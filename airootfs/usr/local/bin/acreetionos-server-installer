@@ -64,9 +64,23 @@ cleanup() {
 }
 
 banner
-info "Waiting for system to initialize..."
-systemctl is-system-running --wait 2>/dev/null || sleep 5
-log "System ready."
+# Wait (bounded!) for boot to settle.
+#
+# Do NOT use `systemctl is-system-running --wait` here: this service is
+# itself still an active boot job, so systemd never reports the boot as
+# finished until we exit — and we wait on ourselves forever. Every ISO
+# built with that line deadlocked right here ("Waiting for system to
+# initialize..." was the last thing in the installer log, the disk never
+# got touched). The old pacstrap script had the same line.
+state=""
+for _ in $(seq 1 30); do
+    state="$(systemctl is-system-running 2>/dev/null || true)"
+    case "${state}" in
+        running|degraded) break ;;
+    esac
+    sleep 1
+done
+log "System ready (state: ${state:-unknown})."
 
 if ! command -v calamares &>/dev/null; then
     err "calamares is not installed in this live image."
