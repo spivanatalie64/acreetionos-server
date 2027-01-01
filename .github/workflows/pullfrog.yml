@@ -20,8 +20,9 @@ on:
         type: string
         description: Model slug, e.g. openrouter/deepseek-flash or deepseek/deepseek-v4-pro
 
-# contents: read at the workflow level — the action mints its own scoped installation
-# token via OIDC, so nothing here needs a write token handed to it directly.
+# contents: read at the workflow level. With the Pullfrog app installed the action
+# mints its own scoped token via OIDC; on the standalone GH_TOKEN path below it gets
+# this job token instead, so it can read but not comment or push until this is raised.
 permissions:
   contents: read
 
