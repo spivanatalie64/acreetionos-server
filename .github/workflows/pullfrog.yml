@@ -16,6 +16,9 @@ on:
       name:
         type: string
         description: Run name
+      model:
+        type: string
+        description: Model slug, e.g. openrouter/deepseek-flash or deepseek/deepseek-v4-pro
 
 # contents: read at the workflow level — the action mints its own scoped installation
 # token via OIDC, so nothing here needs a write token handed to it directly.
@@ -39,6 +42,7 @@ jobs:
         uses: pullfrog/pullfrog@v0
         with:
           prompt: ${{ inputs.prompt }}
+          model: ${{ inputs.model }}
         env:
           # Standalone path, documented in the action's token.ts: an external GH_TOKEN
           # makes it use the job token instead of minting one through Pullfrog's app
