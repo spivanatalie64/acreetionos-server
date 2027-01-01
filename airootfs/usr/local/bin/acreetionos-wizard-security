@@ -2,7 +2,7 @@
 # AcreetionOS Server — Security Setup Wizard
 # SSH keys, fail2ban, system audit, permission hardening.
 set -euo pipefail
-GREEN='\033[0;32m'; NC='\033[0m'; BOLD='\033[1m'
+GREEN='\033[0;32m'; CYAN='\033[0;36m'; NC='\033[0m'; BOLD='\033[1m'
 [[ $EUID -ne 0 ]] && exec sudo "$0" "$@"
 
 while true; do
@@ -100,7 +100,7 @@ JAIL
             systemctl enable acreetionos-auto-update.timer 2>/dev/null || true
             systemctl start acreetionos-auto-update.timer 2>/dev/null || true
             echo -e "${GREEN}[✓]${NC} Automatic security updates enabled (weekly)" ;;
-        b|B) return ;;
+        b|B) exit 0 ;;
     esac
     echo ""; read -r -p "Press Enter..."
 done

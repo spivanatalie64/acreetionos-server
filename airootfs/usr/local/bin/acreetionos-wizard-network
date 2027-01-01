@@ -81,7 +81,7 @@ while true; do
         8)
             read -r -p "  Host to ping: " phost
             ping -c 4 "${phost:-8.8.8.8}" 2>/dev/null | tail -3 || echo "  Ping failed." ;;
-        b|B) return ;;
+        b|B) exit 0 ;;
     esac
     echo ""; read -r -p "Press Enter..."
 done

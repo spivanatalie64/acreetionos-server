@@ -99,7 +99,7 @@ NFTEOF2
             systemctl stop nftables.service 2>/dev/null || true
             echo -e "${YELLOW}[!]${NC} nftables stopped and disabled"
             echo "  WARNING: Your server is now unprotected." ;;
-        b|B) return ;;
+        b|B) exit 0 ;;
     esac
     echo ""; read -r -p "Press Enter..."
 done
