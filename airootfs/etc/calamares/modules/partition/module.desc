@@ -1,5 +1,5 @@
 ---
 type:       "job"
-name:       "acreetionos-storage"
+name:       "partition"
 interface:  "python"
 script:     "main.py"

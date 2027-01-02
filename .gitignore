@@ -28,3 +28,6 @@ airootfs/usr/share/dbus-1/system.d/org.kde.kpmcore.helperinterface.conf
 tests/gui/out/
 tests/vm/vm-out/
 vm-out/
+
+# Python bytecode (accidentally committed for the calamares modules)
+airootfs/etc/calamares/modules/**/__pycache__/

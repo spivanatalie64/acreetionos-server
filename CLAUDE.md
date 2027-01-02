@@ -20,7 +20,8 @@ the `shellprocess@done` marker (`/run/acreetionos-auto/success`) because
 Calamares exits 0 even when a job fails.
 
 - Profile: `airootfs/etc/calamares/` (no `show:` pages — job modules only).
-- `acreetionos-storage` (local Python job) does the partitioning and fills the
+- `partition` (local Python job, formerly acreetionos-storage; shadows the stock
+  partition page) does the partitioning and fills the
   global storage keys the stock `mount`/`fstab`/`bootloader`/`grubcfg`/
   `initcpiocfg` modules read — that's the piece the removed partition page
   used to do.

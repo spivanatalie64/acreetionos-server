@@ -161,8 +161,11 @@ def _partition(disk, firmware, efi_mib):
         esp = _part_name(disk, 1)
         root = _part_name(disk, 2)
     else:
+        # msdos wants a partition *type* first (primary/extended/logical)
+        # where GPT takes a name — `mkpart root ...` died with
+        # "parted: invalid token: root / Expecting a partition type."
         _run(["parted", "-s", disk, "mklabel", "msdos"])
-        _run(["parted", "-s", disk, "mkpart", "root", "ext4", "1MiB", "100%"])
+        _run(["parted", "-s", disk, "mkpart", "primary", "ext4", "1MiB", "100%"])
         _run(["parted", "-s", disk, "set", "1", "boot", "on"])
         esp = None
         root = _part_name(disk, 1)
